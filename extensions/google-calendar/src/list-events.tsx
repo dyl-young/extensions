@@ -2,6 +2,7 @@ import { Color, getPreferenceValues, Icon, LaunchProps, List } from "@raycast/ap
 import { useEvents, withGoogleAPIs } from "./lib/google";
 import { calendar_v3 } from "@googleapis/calendar";
 import { formatRecurrence } from "./lib/utils";
+import { truncate } from "./lib/text";
 import { getMeetingUrl, getMeetingProvider, isMeetingUrlOnly } from "./lib/meeting-url";
 import { mergeConferenceBranding, type ConferenceBranding } from "./lib/conference-branding";
 import useCalendars from "./hooks/useCalendars";
@@ -17,7 +18,7 @@ function getAccessories(event: calendar_v3.Schema$Event, showLocation: boolean, 
   // long, crowds the other accessories out of the row.
   if (showLocation && event.location && !isMeetingUrlOnly(event.location)) {
     accessories.push({
-      text: event.location,
+      text: truncate(event.location),
       icon: Icon.Pin,
       tooltip: `Location: ${event.location}`,
     });
