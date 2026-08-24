@@ -4,6 +4,7 @@ import { calendar_v3 } from "@googleapis/calendar";
 import { formatRecurrence } from "./lib/utils";
 import { truncate } from "./lib/text";
 import { getGuests } from "./lib/attendees";
+import { hideEvent, isEventHidden, unhideEvent, visibleEvents, type HiddenEvents } from "./lib/hidden-events";
 import { getMeetingUrl, getMeetingProvider, isMeetingUrlOnly } from "./lib/meeting-url";
 import { mergeConferenceBranding, type ConferenceBranding } from "./lib/conference-branding";
 import useCalendars from "./hooks/useCalendars";
@@ -12,8 +13,18 @@ import { useCachedState } from "@raycast/utils";
 import EventActions from "./components/EventActions";
 import CalendarSelector from "./components/CalendarSelector";
 
-function getAccessories(event: calendar_v3.Schema$Event, showLocation: boolean, branding: ConferenceBranding) {
+function getAccessories(
+  event: calendar_v3.Schema$Event,
+  showLocation: boolean,
+  branding: ConferenceBranding,
+  isHidden: boolean,
+) {
   const accessories = new Array<List.Item.Accessory>();
+
+  // Only reachable while "Show Hidden Events" is on, so mark why it is here.
+  if (isHidden) {
+    accessories.push({ icon: Icon.EyeDisabled, tooltip: "Hidden — press ⌘⇧H to unhide" });
+  }
 
   // A location that is only a join link duplicates the meeting badge and, being
   // long, crowds the other accessories out of the row.
@@ -139,9 +150,11 @@ function Command(props: LaunchProps) {
   const { data, isLoading, pagination, revalidate } = useEvents(selectedCalendarId);
   const { data: calendars, isLoading: calendarsIsLoading, revalidate: revalidateCalendars } = useCalendars();
   const [cachedBranding, setCachedBranding] = useCachedState<ConferenceBranding>("conference-branding", {});
+  const [hiddenEvents, setHiddenEvents] = useCachedState<HiddenEvents>("hidden-events", {});
+  const [showingHidden, setShowingHidden] = useCachedState("showing-hidden-events", false);
 
-  // Reuse provider icons from add-on-created events for events whose join link
-  // we recovered from the location/description text.
+  // Branding is harvested from the unfiltered set: an event being hidden is no
+  // reason to forget its provider's icon.
   const branding = useMemo(() => mergeConferenceBranding(cachedBranding, data ?? []), [cachedBranding, data]);
   useEffect(() => {
     if (branding !== cachedBranding) setCachedBranding(branding);
@@ -157,21 +170,25 @@ function Command(props: LaunchProps) {
     return selected ?? null;
   }, [calendars, selectedCalendarId]);
 
-  const sections =
-    data?.reduce(
-      (acc, event) => {
-        const date = new Date(event.start?.dateTime ?? event.start?.date ?? "");
-        const now = new Date();
-        const section = getEventSection(date, now);
+  const listedEvents = useMemo(() => {
+    const all = data ?? [];
+    return showingHidden ? all : visibleEvents(all, hiddenEvents);
+  }, [data, hiddenEvents, showingHidden]);
 
-        if (!acc[section]) {
-          acc[section] = [];
-        }
-        acc[section].push(event);
-        return acc;
-      },
-      {} as Record<string, calendar_v3.Schema$Event[]>,
-    ) ?? {};
+  const sections = listedEvents.reduce(
+    (acc, event) => {
+      const date = new Date(event.start?.dateTime ?? event.start?.date ?? "");
+      const now = new Date();
+      const section = getEventSection(date, now);
+
+      if (!acc[section]) {
+        acc[section] = [];
+      }
+      acc[section].push(event);
+      return acc;
+    },
+    {} as Record<string, calendar_v3.Schema$Event[]>,
+  );
 
   // Sort sections by date
   const sectionOrder = Object.keys(sections).sort((a, b) => {
@@ -237,11 +254,17 @@ function Command(props: LaunchProps) {
                 icon={getIcon(event)}
                 title={event.summary ?? "Untitled Event"}
                 subtitle={formatEventTime(event, section)}
-                accessories={getAccessories(event, showLocation, branding)}
+                accessories={getAccessories(event, showLocation, branding, isEventHidden(event, hiddenEvents))}
                 actions={
                   <EventActions
                     event={event}
                     calendar={selectedCalendar}
+                    isHidden={isEventHidden(event, hiddenEvents)}
+                    showingHidden={showingHidden}
+                    hiddenCount={Object.keys(hiddenEvents).length}
+                    onHide={() => setHiddenEvents(hideEvent(hiddenEvents, event))}
+                    onUnhide={() => setHiddenEvents(unhideEvent(hiddenEvents, event))}
+                    onToggleShowHidden={() => setShowingHidden(!showingHidden)}
                     revalidate={() => {
                       revalidate();
                       revalidateCalendars();

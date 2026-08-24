@@ -21,10 +21,22 @@ const EventActions = ({
   event,
   revalidate,
   calendar,
+  isHidden,
+  showingHidden,
+  hiddenCount,
+  onHide,
+  onUnhide,
+  onToggleShowHidden,
 }: {
   event: calendar_v3.Schema$Event;
   calendar: calendar_v3.Schema$CalendarListEntry | null;
   revalidate: () => void;
+  isHidden: boolean;
+  showingHidden: boolean;
+  hiddenCount: number;
+  onHide: () => void;
+  onUnhide: () => void;
+  onToggleShowHidden: () => void;
 }) => {
   const meetingUrl = getMeetingUrl(event);
   const meetingAction = {
@@ -37,6 +49,9 @@ const EventActions = ({
     url: event.htmlLink,
     shortcut: { modifiers: ["cmd"], key: "o" } as Keyboard.Shortcut,
   };
+  // Hiding keys off the series, so say so rather than implying one occurrence.
+  const isRecurring = Boolean(event.recurringEventId);
+  const eventName = event.summary ?? "this event";
   const openCommandJoinsMeeting = preferences.openCommandJoinsMeeting && meetingAction.url;
   const primaryAction = openCommandJoinsMeeting ? meetingAction : eventAction;
   const secondaryAction = openCommandJoinsMeeting ? eventAction : meetingAction;
@@ -50,6 +65,44 @@ const EventActions = ({
           shortcut={secondaryAction.shortcut}
         />
       )}
+      <ActionPanel.Section>
+        {/* Not ⌘H — macOS claims that to hide the frontmost application. */}
+        {isHidden ? (
+          <Action
+            title={isRecurring ? "Unhide This Series" : "Unhide Event"}
+            icon={Icon.Eye}
+            shortcut={{ modifiers: ["cmd", "shift"], key: "h" }}
+            onAction={async () => {
+              onUnhide();
+              await showToast({ style: Toast.Style.Success, title: `Unhid ${eventName}` });
+            }}
+          />
+        ) : (
+          <Action
+            title={isRecurring ? "Hide This Series" : "Hide Event"}
+            icon={Icon.EyeDisabled}
+            shortcut={{ modifiers: ["cmd", "shift"], key: "h" }}
+            onAction={async () => {
+              onHide();
+              await showToast({
+                style: Toast.Style.Success,
+                title: `Hid ${eventName}`,
+                message: isRecurring
+                  ? "Every occurrence is hidden. Press ⌘⇧E to show hidden events."
+                  : "Press ⌘⇧E to show hidden events.",
+              });
+            }}
+          />
+        )}
+        {(hiddenCount > 0 || showingHidden) && (
+          <Action
+            title={showingHidden ? "Stop Showing Hidden Events" : `Show Hidden Events (${hiddenCount})`}
+            icon={showingHidden ? Icon.EyeDisabled : Icon.Eye}
+            shortcut={{ modifiers: ["cmd", "shift"], key: "e" }}
+            onAction={onToggleShowHidden}
+          />
+        )}
+      </ActionPanel.Section>
       <ActionPanel.Section>
         {event.id && (
           <ActionPanel.Submenu
