@@ -1,5 +1,5 @@
 import fetch from "node-fetch";
-import { authorizedHeaders } from "./oauth";
+import { getAccessToken } from "@raycast/utils";
 import { formatDueDate, isCompleted, type Task } from "../lib/schedule";
 
 const API = "https://tasks.googleapis.com/tasks/v1";
@@ -7,9 +7,10 @@ const API = "https://tasks.googleapis.com/tasks/v1";
 export type TaskList = { id: string; title: string };
 
 async function request<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T | undefined> {
+  const { token } = getAccessToken();
   const response = await fetch(`${API}${path}`, {
     method: init?.method ?? "GET",
-    headers: await authorizedHeaders(),
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: init?.body === undefined ? undefined : JSON.stringify(init.body),
   });
 

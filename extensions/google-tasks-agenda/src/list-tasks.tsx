@@ -12,7 +12,7 @@ import {
   showToast,
 } from "@raycast/api";
 import { showFailureToast, useCachedPromise } from "@raycast/utils";
-import { authorize } from "./api/oauth";
+import { withGoogleTasks } from "./api/oauth";
 import { deleteTask, fetchAgenda, toggleTask, type TaskList } from "./api/tasks";
 import { groupTasks, isCompleted, parseDueDate, taskCalendarUrl, type Task } from "./lib/schedule";
 import TaskDetail from "./components/TaskDetail";
@@ -39,14 +39,13 @@ function accessories(task: Task, listCount: number): List.Item.Accessory[] {
   return items;
 }
 
-export default function Command() {
+function Command() {
   const { showCompleted } = getPreferenceValues<Preferences>();
 
   const { data, isLoading, revalidate, mutate } = useCachedPromise(
-    async (withCompleted: boolean) => {
-      await authorize();
-      return fetchAgenda(withCompleted);
-    },
+    // withGoogleTasks guarantees a token before this renders, so there is no
+    // authorize() call to make here.
+    (withCompleted: boolean) => fetchAgenda(withCompleted),
     [showCompleted],
     { initialData: EMPTY, failureToastOptions: { title: "Could not load tasks" } },
   );
@@ -192,6 +191,8 @@ export default function Command() {
     </List>
   );
 }
+
+export default withGoogleTasks(Command);
 
 /**
  * Sections already carry the date for Today/Tomorrow/Overdue, so only spell the
