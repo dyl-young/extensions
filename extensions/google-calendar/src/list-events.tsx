@@ -46,18 +46,6 @@ function getAccessories(
     accessories.push(accessory);
   }
 
-  const meetingUrl = getMeetingUrl(event);
-  if (meetingUrl) {
-    const solution = event.conferenceData?.conferenceSolution;
-    const provider = getMeetingProvider(meetingUrl);
-    const harvested = provider ? branding[provider] : undefined;
-    const name = solution?.name ?? harvested?.name;
-    accessories.push({
-      icon: solution?.iconUri ?? harvested?.iconUri ?? Icon.Video,
-      tooltip: name ? `Conference: ${name}` : "Meeting link available",
-    });
-  }
-
   // Booked rooms and equipment sit in `attendees` next to people; counting them
   // overstates attendance and disagrees with Google's own guest count.
   const guests = getGuests(event.attendees);
@@ -68,6 +56,20 @@ function getAccessories(
       tooltip: guests.map((attendee) => `${attendee.email} (${attendee.responseStatus})`).join("\n"),
     };
     accessories.push(accessory);
+  }
+
+  // Last, so the join affordance sits at the row's right edge — a fixed place to
+  // look for it rather than one that shifts with the other accessories.
+  const meetingUrl = getMeetingUrl(event);
+  if (meetingUrl) {
+    const solution = event.conferenceData?.conferenceSolution;
+    const provider = getMeetingProvider(meetingUrl);
+    const harvested = provider ? branding[provider] : undefined;
+    const name = solution?.name ?? harvested?.name;
+    accessories.push({
+      icon: solution?.iconUri ?? harvested?.iconUri ?? Icon.Video,
+      tooltip: name ? `Conference: ${name}` : "Meeting link available",
+    });
   }
 
   return accessories;
