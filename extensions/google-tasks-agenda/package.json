@@ -4,7 +4,7 @@
   "title": "Google Tasks Agenda",
   "description": "See every Google Task in date order and tick them off without leaving Raycast.",
   "icon": "google-tasks.png",
-  "author": "dyl_young",
+  "author": "dylan_young",
   "platforms": ["macOS"],
   "categories": ["Productivity"],
   "keywords": ["tasks", "gtask", "agenda", "todo"],
