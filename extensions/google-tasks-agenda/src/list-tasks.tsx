@@ -14,26 +14,43 @@ import {
 import { showFailureToast, useCachedPromise } from "@raycast/utils";
 import { withGoogleTasks } from "./api/oauth";
 import { deleteTask, fetchAgenda, toggleTask, type TaskList } from "./api/tasks";
-import { groupTasks, isCompleted, parseDueDate, taskCalendarUrl, type Task } from "./lib/schedule";
+import {
+  COMPLETED_SECTION,
+  groupTasks,
+  isCompleted,
+  isOverdue,
+  parseDueDate,
+  taskCalendarUrl,
+  type Task,
+} from "./lib/schedule";
 import TaskDetail from "./components/TaskDetail";
 import CreateTaskForm from "./components/CreateTaskForm";
 
 const EMPTY = { lists: [] as TaskList[], tasks: [] as Task[] };
 
 function taskIcon(task: Task) {
-  return isCompleted(task)
-    ? { source: Icon.CheckCircle, tintColor: Color.Green }
-    : { source: Icon.Circle, tintColor: Color.SecondaryText };
+  if (isCompleted(task)) return { source: Icon.CheckCircle, tintColor: Color.Green };
+  // Overdue reads as red throughout — icon and date alike.
+  return { source: Icon.Circle, tintColor: isOverdue(task) ? Color.Red : Color.SecondaryText };
 }
 
-function accessories(task: Task, listCount: number): List.Item.Accessory[] {
-  const items: List.Item.Accessory[] = [];
+function formatDay(due: Date): string {
+  return due.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+}
 
+function accessories(task: Task, showListName: boolean): List.Item.Accessory[] {
+  const items: List.Item.Accessory[] = [];
+  const due = parseDueDate(task.due);
+
+  // How late a task is, is the thing worth seeing first, so it is spelled out in
+  // red rather than left to the section heading.
+  if (due && isOverdue(task)) {
+    items.push({ text: { value: formatDay(due), color: Color.Red }, tooltip: "Overdue" });
+  }
   if (task.notes?.trim()) {
     items.push({ icon: Icon.Text, tooltip: task.notes.trim() });
   }
-  // The list name is only informative when there is more than one list.
-  if (listCount > 1) {
+  if (showListName) {
     items.push({ tag: task.listTitle });
   }
   return items;
@@ -182,7 +199,7 @@ function Command() {
               icon={taskIcon(task)}
               title={task.title}
               subtitle={subtitleFor(task, section.name)}
-              accessories={accessories(task, data.lists.length)}
+              accessories={accessories(task, data.lists.length > 1)}
               actions={actionsFor(task)}
             />
           ))}
@@ -195,13 +212,15 @@ function Command() {
 export default withGoogleTasks(Command);
 
 /**
- * Sections already carry the date for Today/Tomorrow/Overdue, so only spell the
- * day out where the heading is a whole month.
+ * Sections already carry the date for Today and Tomorrow, and an overdue task
+ * carries its own in red, so only spell the day out where the heading covers a
+ * range — a whole month, or the completed pile.
  */
 function subtitleFor(task: Task, sectionName: string): string | undefined {
-  if (sectionName === "No Date") return undefined;
+  if (sectionName === "No Date" || sectionName === "Today" || sectionName === "Tomorrow") return undefined;
+  if (isOverdue(task)) return undefined;
   const due = parseDueDate(task.due);
   if (!due) return undefined;
-  if (sectionName === "Today" || sectionName === "Tomorrow") return undefined;
-  return due.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+  if (sectionName === COMPLETED_SECTION) return `Was due ${formatDay(due)}`;
+  return formatDay(due);
 }
