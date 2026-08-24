@@ -83,10 +83,10 @@ test("dates a completion, falling back to the last update", () => {
   assert.equal(completionDate({ completed: "nonsense" }), undefined);
 });
 
-test("keeps completed tasks for a month, then lets them go", () => {
+test("keeps completed tasks for a week, then lets them go", () => {
   assert.equal(isRecentlyCompleted({ completed: "2026-08-24T09:00:00.000Z" }, NOW), true);
-  assert.equal(isRecentlyCompleted({ completed: "2026-07-25T09:00:00.000Z" }, NOW), true, "30 days is still recent");
-  assert.equal(isRecentlyCompleted({ completed: "2026-07-24T09:00:00.000Z" }, NOW), false);
+  assert.equal(isRecentlyCompleted({ completed: "2026-08-17T09:00:00.000Z" }, NOW), true, "7 days is still recent");
+  assert.equal(isRecentlyCompleted({ completed: "2026-08-16T09:00:00.000Z" }, NOW), false);
   assert.equal(isRecentlyCompleted({}, NOW), true, "undateable completions are kept rather than hidden");
 });
 
@@ -190,7 +190,7 @@ test("puts done tasks in their own section at the bottom, not in Overdue", () =>
   );
 });
 
-test("drops completed tasks older than a month", () => {
+test("drops completed tasks older than a week", () => {
   const sections = groupTasks(
     [
       task({ id: "recent", title: "recent", status: "completed", completed: "2026-08-20T09:00:00.000Z" }),
@@ -208,18 +208,17 @@ test("drops completed tasks older than a month", () => {
   );
 });
 
-test("orders the completed section most recently done first", () => {
+test("orders the completed section chronologically, like every other section", () => {
+  const done = (id: string, due?: string) =>
+    task({ id, title: id, status: "completed", completed: "2026-08-23T09:00:00.000Z", due });
+
   const sections = groupTasks(
-    [
-      task({ id: "older", title: "older", status: "completed", completed: "2026-08-10T09:00:00.000Z" }),
-      task({ id: "newest", title: "newest", status: "completed", completed: "2026-08-23T09:00:00.000Z" }),
-      task({ id: "middle", title: "middle", status: "completed", completed: "2026-08-18T09:00:00.000Z" }),
-    ],
+    [done("undated"), done("later", "2026-08-22T00:00:00.000Z"), done("earlier", "2026-08-19T00:00:00.000Z")],
     NOW,
   );
   assert.deepEqual(
     sections[0].tasks.map((t) => t.id),
-    ["newest", "middle", "older"],
+    ["earlier", "later", "undated"],
   );
 });
 

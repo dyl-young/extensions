@@ -25,7 +25,7 @@ export type TaskSection = {
 };
 
 /** Completed tasks older than this drop out of the list rather than piling up. */
-const COMPLETED_WINDOW_DAYS = 30;
+const COMPLETED_WINDOW_DAYS = 7;
 
 export const COMPLETED_SECTION = "Completed";
 
@@ -77,9 +77,10 @@ export function completionDate(task: Pick<Task, "completed" | "updated">): Date 
 }
 
 /**
- * A done task is only worth showing while it is still fresh enough to be worth
- * un-ticking. One that cannot be dated at all is kept — better a stale row than
- * a task that silently vanishes.
+ * A done task is only worth showing for about a week — long enough to un-tick a
+ * mistake or see what the week held, short enough that the section stays small.
+ * One that cannot be dated at all is kept — better a stale row than a task that
+ * silently vanishes.
  */
 export function isRecentlyCompleted(task: Pick<Task, "completed" | "updated">, now = new Date()): boolean {
   const completed = completionDate(task);
@@ -135,16 +136,6 @@ export function sortTasks(tasks: Task[]): Task[] {
   });
 }
 
-/** Most recently ticked off first — the ones most likely to be un-ticked. */
-export function sortCompleted(tasks: Task[], now = new Date()): Task[] {
-  return [...tasks].sort((a, b) => {
-    const doneA = completionDate(a)?.getTime() ?? now.getTime();
-    const doneB = completionDate(b)?.getTime() ?? now.getTime();
-    if (doneA !== doneB) return doneB - doneA;
-    return a.title.localeCompare(b.title);
-  });
-}
-
 /**
  * Groups tasks into sections. Because the input is ordered — open tasks
  * chronologically, then everything already done — first appearance already puts
@@ -156,10 +147,9 @@ export function sortCompleted(tasks: Task[], now = new Date()): Task[] {
  */
 export function groupTasks(tasks: Task[], now = new Date()): TaskSection[] {
   const open = sortTasks(tasks.filter((task) => !isCompleted(task)));
-  const done = sortCompleted(
-    tasks.filter((task) => isCompleted(task) && isRecentlyCompleted(task, now)),
-    now,
-  );
+  // Sorted the same way as everything above it: the list reads chronologically
+  // from top to bottom, done or not.
+  const done = sortTasks(tasks.filter((task) => isCompleted(task) && isRecentlyCompleted(task, now)));
 
   const sections: TaskSection[] = [];
   const byName = new Map<string, TaskSection>();

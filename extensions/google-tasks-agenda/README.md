@@ -50,10 +50,10 @@ the agenda to a single task list; new tasks then default to that list.
   task appears on no day — there `⏎` opens the task in Google Tasks instead, so the
   key always does something.
 - **Completed tasks sink to the bottom.** A task that is done is not overdue, so it
-  leaves its day and joins the *Completed* section, most recently ticked off first.
-  Only the last 30 days are kept — enough to un-tick a mistake without the list
-  filling up with history. Turn the section off entirely with the *Show completed
-  tasks* preference.
+  leaves its day and joins the *Completed* section — still in date order, so the
+  whole list reads chronologically top to bottom. Only the last week is kept, enough
+  to un-tick a mistake without the list filling up with history. Turn the section off
+  entirely with the *Show completed tasks* preference.
 - **Editing happens in a form.** Raycast's detail view is read-only, so `⌘E` opens
   the same form used to create a task, pre-filled. Clearing the date unschedules
   the task; changing the list moves it there.
