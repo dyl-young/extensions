@@ -5,7 +5,9 @@ function formatDay(date: Date): string {
   return date.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 }
 
-export default function TaskDetail({ task, actions }: { task: Task; actions?: React.ReactNode }) {
+// Borrowing Detail's own prop type rather than naming React.ReactNode: the API
+// package ships its own copy of the React types, and the two do not line up.
+export default function TaskDetail({ task, actions }: { task: Task; actions?: Detail.Props["actions"] }) {
   const due = parseDueDate(task.due);
   const done = isCompleted(task);
 

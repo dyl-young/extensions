@@ -46,6 +46,12 @@ function accessories(task: Task, sectionName: string, showListName: boolean): Li
   const items: List.Item.Accessory[] = [];
   const due = parseDueDate(task.due);
 
+  if (task.notes?.trim()) {
+    items.push({ icon: Icon.Text, tooltip: task.notes.trim() });
+  }
+  if (showListName) {
+    items.push({ tag: task.listTitle });
+  }
   // Every dated task says when, in red when it is late. Under a heading that
   // already says the word — Today, Tomorrow — the row spells the day out
   // instead, so it adds something rather than repeating the heading back.
@@ -59,21 +65,15 @@ function accessories(task: Task, sectionName: string, showListName: boolean): Li
       tooltip: `Scheduled ${due.toLocaleDateString(undefined, { dateStyle: "full" })}`,
     });
   }
-  if (task.notes?.trim()) {
-    items.push({ icon: Icon.Text, tooltip: task.notes.trim() });
-  }
   const related = relatedTo(task);
   if (related.length) {
     items.push({ icon: Icon.Link, tooltip: related.join("\n") });
-  }
-  if (showListName) {
-    items.push({ tag: task.listTitle });
   }
   return items;
 }
 
 function Command() {
-  const { showCompleted } = getPreferenceValues<Preferences>();
+  const { showCompleted } = getPreferenceValues<Preferences.ListTasks>();
   const [listId, setListId] = useState<string>(ALL_LISTS);
 
   const { data, isLoading, revalidate, mutate } = useCachedPromise(

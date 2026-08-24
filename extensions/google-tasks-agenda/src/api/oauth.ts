@@ -17,7 +17,7 @@ import { OAuthService, withAccessToken } from "@raycast/utils";
  *   with the Google Tasks API enabled on the project.
  */
 const google = OAuthService.google({
-  clientId: getPreferenceValues<Preferences>().clientId,
+  clientId: getPreferenceValues<ExtensionPreferences>().clientId,
   scope: "https://www.googleapis.com/auth/tasks",
 });
 
