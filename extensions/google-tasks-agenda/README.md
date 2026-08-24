@@ -46,9 +46,15 @@ the agenda to a single task list; new tasks then default to that list.
 - **Tasks have no time of day.** The API stores `due` as a calendar date and ignores
   any time component, so every task is effectively all-day. There is no all-day
   toggle because there is nothing to toggle.
-- **Rows carry what the API gives us.** Due date (red once late, relative while that
-  reads naturally), a marker for notes, and a marker for anything hanging off the
-  task — its `links[]`, or the document or Chat space an assigned task came from.
+- **Rows carry what the API gives us.** The scheduled date on every dated task (red
+  once late, relative while that reads naturally, spelled out under a heading that
+  already says the word), a marker for notes, and a marker for anything hanging off
+  the task — its `links[]`, or the document or Chat space an assigned task came from.
+- **The separate *deadline* cannot be shown.** Google Tasks now keeps a deadline
+  alongside the scheduled date — the second chip in its own UI — but the API exposes
+  only `due`, "the day that the task should be done, or that the task is visible on
+  the calendar grid". Times are gone the same way: "It isn\'t possible to read or
+  write the time that a task is scheduled for using the API."
 - **Attachments and stars cannot be shown.** The Tasks API has no `starred` field and
   no attachment list, so a file attached in the Tasks UI is invisible here. Only
   `links[]` and `assignmentInfo` are exposed, and neither covers attachments.

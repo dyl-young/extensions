@@ -38,15 +38,24 @@ function taskIcon(task: Task) {
   return { source: Icon.Circle, tintColor: isOverdue(task) ? Color.Red : Color.SecondaryText };
 }
 
+function formatDay(due: Date): string {
+  return due.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+}
+
 function accessories(task: Task, sectionName: string, showListName: boolean): List.Item.Accessory[] {
   const items: List.Item.Accessory[] = [];
   const due = parseDueDate(task.due);
 
-  // The heading already says Today and Tomorrow; anywhere else the date earns
-  // its place on the row, in red when the task is late.
-  if (due && sectionName !== "Today" && sectionName !== "Tomorrow") {
+  // Every dated task says when, in red when it is late. Under a heading that
+  // already says the word — Today, Tomorrow — the row spells the day out
+  // instead, so it adds something rather than repeating the heading back.
+  if (due) {
+    const repeatsHeading = sectionName === "Today" || sectionName === "Tomorrow";
     items.push({
-      text: { value: dueLabel(due), color: isOverdue(task) ? Color.Red : Color.SecondaryText },
+      text: {
+        value: repeatsHeading ? formatDay(due) : dueLabel(due),
+        color: isOverdue(task) ? Color.Red : Color.SecondaryText,
+      },
       tooltip: `Scheduled ${due.toLocaleDateString(undefined, { dateStyle: "full" })}`,
     });
   }
