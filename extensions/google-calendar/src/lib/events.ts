@@ -602,3 +602,11 @@ export function describeEventInput(input: EventWriteInput) {
     { name: "Google Meet", value: input.conferenceAction },
   ].filter((item) => item.value !== undefined);
 }
+
+/**
+ * All-day events carry `start.date`; timed events carry `start.dateTime`. A
+ * multi-day event is also all-day — it spans whole days rather than a time range.
+ */
+export function isAllDayEvent(event: { start?: { date?: string | null; dateTime?: string | null } | null }): boolean {
+  return Boolean(event.start?.date) && !event.start?.dateTime;
+}

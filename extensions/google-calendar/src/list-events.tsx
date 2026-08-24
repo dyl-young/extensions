@@ -5,6 +5,7 @@ import { formatRecurrence } from "./lib/utils";
 import { truncate } from "./lib/text";
 import { getGuests } from "./lib/attendees";
 import { withoutTasks } from "./lib/tasks";
+import { isAllDayEvent } from "./lib/events";
 import { hideEvent, isEventHidden, unhideEvent, visibleEvents, type HiddenEvents } from "./lib/hidden-events";
 import { getMeetingUrl, getMeetingProvider, isMeetingUrlOnly } from "./lib/meeting-url";
 import { mergeConferenceBranding, type ConferenceBranding } from "./lib/conference-branding";
@@ -106,9 +107,16 @@ function getStatusTooltip(event: calendar_v3.Schema$Event) {
 }
 
 function getIcon(event: calendar_v3.Schema$Event) {
+  // All-day events get their own glyph so they are distinguishable at a glance
+  // from the timed meetings around them. The tint still carries response status,
+  // so nothing is lost by swapping the shape.
+  const allDay = isAllDayEvent(event);
   return {
-    value: { source: getStatusIcon(event), tintColor: getStatusColor(event) },
-    tooltip: getStatusTooltip(event),
+    value: {
+      source: allDay ? Icon.Calendar : getStatusIcon(event),
+      tintColor: getStatusColor(event),
+    },
+    tooltip: allDay ? `All day · ${getStatusTooltip(event)}` : getStatusTooltip(event),
   };
 }
 
@@ -221,8 +229,7 @@ function Command(props: LaunchProps) {
 
     // For Today or Tomorrow, show only time
     if (section === "Today" || section === "Tomorrow") {
-      // Check if it's an all-day event
-      if (event.start?.date) {
+      if (isAllDayEvent(event)) {
         return "All day";
       } else {
         return `${startDate.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })} - ${endDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
