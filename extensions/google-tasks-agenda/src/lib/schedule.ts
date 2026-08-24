@@ -219,20 +219,6 @@ export function completedLabel(task: Pick<Task, "completed" | "updated">, now = 
 }
 
 /**
- * Google Calendar has no deep link to an individual task, so open the day the
- * task sits on — the closest thing to "show me this in my calendar".
- */
-export function calendarDayUrl(due: Date): string {
-  return `https://calendar.google.com/calendar/u/0/r/day/${due.getFullYear()}/${due.getMonth() + 1}/${due.getDate()}`;
-}
-
-/** Undated tasks appear nowhere in the calendar, so there is no day to open. */
-export function taskCalendarUrl(task: Pick<Task, "due">): string | undefined {
-  const due = parseDueDate(task.due);
-  return due ? calendarDayUrl(due) : undefined;
-}
-
-/**
  * The task itself in Google Tasks. `webViewLink` is the task's own page; without
  * it there is still the app, which beats an action that does nothing.
  */

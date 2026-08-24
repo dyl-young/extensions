@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  calendarDayUrl,
   completedLabel,
   completedSince,
   completionDate,
@@ -14,7 +13,6 @@ import {
   isRecentlyCompleted,
   parseDueDate,
   sortTasks,
-  taskCalendarUrl,
   taskWebUrl,
   type Task,
 } from "./schedule";
@@ -290,15 +288,6 @@ test("asks the API for exactly the completions it will show", () => {
 test("recognises completed tasks", () => {
   assert.equal(isCompleted({ status: "completed" }), true);
   assert.equal(isCompleted({ status: "needsAction" }), false);
-});
-
-test("builds a calendar day URL without zero-padding, as Google expects", () => {
-  assert.equal(calendarDayUrl(new Date(2026, 7, 5)), "https://calendar.google.com/calendar/u/0/r/day/2026/8/5");
-});
-
-test("has no calendar day to open for an undated task", () => {
-  assert.equal(taskCalendarUrl({ due: "2026-08-25T00:00:00.000Z" }) !== undefined, true);
-  assert.equal(taskCalendarUrl({}), undefined);
 });
 
 test("always has somewhere to open a task that is not in the calendar", () => {

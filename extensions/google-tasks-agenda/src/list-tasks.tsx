@@ -22,7 +22,6 @@ import {
   isCompleted,
   isOverdue,
   parseDueDate,
-  taskCalendarUrl,
   taskWebUrl,
   type Task,
 } from "./lib/schedule";
@@ -136,7 +135,6 @@ function Command() {
   // `showDetails` is false when building the panel for the detail view itself —
   // otherwise the target would recurse into another detail view forever.
   function actionsFor(task: Task, showDetails = true) {
-    const calendarUrl = taskCalendarUrl(task);
     const done = isCompleted(task);
 
     return (
@@ -162,14 +160,6 @@ function Command() {
             icon={Icon.Sidebar}
             shortcut={{ modifiers: ["cmd"], key: "d" }}
             target={<TaskDetail task={task} actions={actionsFor(task, false)} />}
-          />
-        )}
-        {calendarUrl && (
-          <Action.OpenInBrowser
-            title="Open Day in Google Calendar"
-            icon={Icon.Calendar}
-            url={calendarUrl}
-            shortcut={Keyboard.Shortcut.Common.Open}
           />
         )}
         <ActionPanel.Section>

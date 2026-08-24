@@ -33,7 +33,6 @@ not carry the `tasks` scope.
 | `⌘D` | Show details (notes, list, timestamps) |
 | `⌘E` | Edit task (title, date, list, notes) |
 | `⌘N` | New task, scheduled today |
-| `⌘O` | Open the task's day in Google Calendar |
 | `⌘R` | Refresh |
 | `⌃X` | Delete task (confirms first) |
 
