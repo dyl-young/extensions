@@ -47,10 +47,11 @@ the agenda to a single task list; new tasks then default to that list.
   any time component, so every task is effectively all-day. There is no all-day
   toggle because there is nothing to toggle.
 - **Rows carry what the API gives us.** Due date (red once late, relative while that
-  reads naturally), a marker for notes, and a marker for links — the references
-  Google attaches to a task made from mail or a doc.
-- **Starred tasks cannot be shown.** The Tasks API has no `starred` field, and no
-  attachment list either; `links[]` is the closest thing it exposes.
+  reads naturally), a marker for notes, and a marker for anything hanging off the
+  task — its `links[]`, or the document or Chat space an assigned task came from.
+- **Attachments and stars cannot be shown.** The Tasks API has no `starred` field and
+  no attachment list, so a file attached in the Tasks UI is invisible here. Only
+  `links[]` and `assignmentInfo` are exposed, and neither covers attachments.
 - **Ticking a task off does not move it.** A checked task keeps its place among the
   unchecked ones, marked with a green check and the day it was done, so the list
   looks the same either side of pressing `⌘⏎`. It drops out once it is more than a

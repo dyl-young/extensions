@@ -22,6 +22,7 @@ import {
   isCompleted,
   isOverdue,
   parseDueDate,
+  relatedTo,
   taskWebUrl,
   type Task,
 } from "./lib/schedule";
@@ -35,11 +36,6 @@ function taskIcon(task: Task) {
   if (isCompleted(task)) return { source: Icon.Checkmark, tintColor: Color.Green };
   // Overdue reads as red throughout — icon and date alike.
   return { source: Icon.Circle, tintColor: isOverdue(task) ? Color.Red : Color.SecondaryText };
-}
-
-/** Google labels its own links "Related link" when they carry no description. */
-function linksTooltip(links: NonNullable<Task["links"]>): string {
-  return links.map((link) => link.description?.trim() || link.type || "Related link").join("\n");
 }
 
 function accessories(task: Task, sectionName: string, showListName: boolean): List.Item.Accessory[] {
@@ -57,10 +53,9 @@ function accessories(task: Task, sectionName: string, showListName: boolean): Li
   if (task.notes?.trim()) {
     items.push({ icon: Icon.Text, tooltip: task.notes.trim() });
   }
-  // The API exposes no attachments, but a task made from mail or a doc carries
-  // links — the nearest thing to "there is something attached to this".
-  if (task.links?.length) {
-    items.push({ icon: Icon.Link, tooltip: linksTooltip(task.links) });
+  const related = relatedTo(task);
+  if (related.length) {
+    items.push({ icon: Icon.Link, tooltip: related.join("\n") });
   }
   if (showListName) {
     items.push({ tag: task.listTitle });

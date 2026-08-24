@@ -36,6 +36,13 @@ export default function TaskDetail({ task, actions }: { task: Task; actions?: Re
             <Detail.Metadata.Label title="Completed" text={new Date(task.completed).toLocaleString()} />
           )}
           <Detail.Metadata.Label title="List" icon={Icon.List} text={task.listTitle} />
+          {task.assignmentInfo?.linkToTask && (
+            <Detail.Metadata.Link
+              title="Assigned from"
+              target={task.assignmentInfo.linkToTask}
+              text={task.assignmentInfo.surfaceType === "SPACE" ? "Chat space" : "Document"}
+            />
+          )}
           {task.links?.map((link, index) => (
             <Detail.Metadata.Link
               key={link.link ?? index}

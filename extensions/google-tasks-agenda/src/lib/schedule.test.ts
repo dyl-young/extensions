@@ -12,6 +12,7 @@ import {
   isOverdue,
   isRecentlyCompleted,
   parseDueDate,
+  relatedTo,
   sortTasks,
   taskWebUrl,
   type Task,
@@ -283,6 +284,16 @@ test("asks the API for exactly the completions it will show", () => {
   const since = completedSince(NOW);
   assert.equal(isRecentlyCompleted({ completed: since.toISOString() }, NOW), true);
   assert.equal(isRecentlyCompleted({ completed: new Date(since.getTime() - 1000).toISOString() }, NOW), false);
+});
+
+test("names whatever hangs off a task", () => {
+  assert.deepEqual(relatedTo({}), [], "most tasks have nothing attached");
+  assert.deepEqual(relatedTo({ links: [{ type: "email", description: "Re: invoice" }] }), ["Re: invoice"]);
+  assert.deepEqual(relatedTo({ links: [{ type: "email" }] }), ["email"], "falls back to the type");
+  assert.deepEqual(relatedTo({ links: [{}] }), ["Related link"], "and to something readable");
+  assert.deepEqual(relatedTo({ assignmentInfo: { surfaceType: "DOCUMENT" } }), ["Assigned from a document"]);
+  assert.deepEqual(relatedTo({ assignmentInfo: { surfaceType: "SPACE" } }), ["Assigned from a Chat space"]);
+  assert.deepEqual(relatedTo({ assignmentInfo: { linkToTask: "https://docs.google.com/x" } }), ["Assigned task"]);
 });
 
 test("recognises completed tasks", () => {

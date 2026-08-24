@@ -18,6 +18,13 @@ export type Task = {
   position?: string;
   /** Read-only references Google attaches, e.g. the mail a task was made from. */
   links?: { type?: string; description?: string; link?: string }[];
+  /** Present when the task was assigned from a Doc or a Chat space. */
+  assignmentInfo?: {
+    linkToTask?: string;
+    surfaceType?: string;
+    driveResourceInfo?: { driveFileId?: string; resourceKey?: string };
+    spaceInfo?: { space?: string };
+  };
   /** The list this task came from; the API returns tasks per list. */
   listId: string;
   listTitle: string;
@@ -192,6 +199,23 @@ export function groupTasks(tasks: Task[], now = new Date()): TaskSection[] {
   }
 
   return sections;
+}
+
+/**
+ * Everything hanging off a task that came from somewhere else: the links Google
+ * attaches to a task made from mail, and the document or space an assigned task
+ * was assigned from. The Tasks API exposes no attachments, so this is as close
+ * as the row can get to "there is something else here".
+ */
+export function relatedTo(task: Pick<Task, "links" | "assignmentInfo">): string[] {
+  const related = (task.links ?? []).map((link) => link.description?.trim() || link.type || "Related link");
+
+  const { surfaceType } = task.assignmentInfo ?? {};
+  if (surfaceType === "DOCUMENT") related.push("Assigned from a document");
+  else if (surfaceType === "SPACE") related.push("Assigned from a Chat space");
+  else if (task.assignmentInfo) related.push("Assigned task");
+
+  return related;
 }
 
 /**
