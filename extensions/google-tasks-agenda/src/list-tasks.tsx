@@ -35,7 +35,7 @@ import TaskListDropdown, { ALL_LISTS } from "./components/TaskListDropdown";
 const EMPTY = { lists: [] as TaskList[], tasks: [] as Task[] };
 
 function taskIcon(task: Task) {
-  if (isCompleted(task)) return { source: Icon.CheckCircle, tintColor: Color.Green };
+  if (isCompleted(task)) return { source: Icon.Checkmark, tintColor: Color.Green };
   // Overdue reads as red throughout — icon and date alike.
   return { source: Icon.Circle, tintColor: isOverdue(task) ? Color.Red : Color.SecondaryText };
 }
@@ -146,7 +146,7 @@ function Command() {
         <Action.OpenInBrowser title="Open Tasks in Google Calendar" icon={Icon.Calendar} url={TASKS_IN_CALENDAR_URL} />
         <Action
           title={done ? "Mark as Not Done" : "Mark as Done"}
-          icon={done ? Icon.Circle : Icon.CheckCircle}
+          icon={done ? Icon.Circle : Icon.Checkmark}
           shortcut={{ modifiers: ["cmd"], key: "return" }}
           onAction={() => onToggle(task)}
         />

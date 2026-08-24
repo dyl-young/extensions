@@ -24,7 +24,7 @@ export default function TaskDetail({ task, actions }: { task: Task; actions?: Re
             <Detail.Metadata.TagList.Item
               text={done ? "Completed" : "Not done"}
               color={done ? Color.Green : Color.SecondaryText}
-              icon={done ? Icon.CheckCircle : Icon.Circle}
+              icon={done ? Icon.Checkmark : Icon.Circle}
             />
           </Detail.Metadata.TagList>
           <Detail.Metadata.Label
