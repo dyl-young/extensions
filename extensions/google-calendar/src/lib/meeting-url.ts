@@ -85,3 +85,26 @@ export function getMeetingUrl(event: MeetingEvent): string | undefined {
     undefined
   );
 }
+
+const PROVIDER_HOSTS: [provider: string, host: RegExp][] = [
+  ["zoom", /(^|\.)zoom\.us$/i],
+  ["meet", /(^|\.)meet\.google\.com$/i],
+  ["teams", /(^|\.)teams\.(?:microsoft|live)\.com$/i],
+  ["webex", /(^|\.)webex\.com$/i],
+  ["chime", /(^|\.)chime\.aws$/i],
+  ["jitsi", /(^|\.)meet\.jit\.si$/i],
+  ["whereby", /(^|\.)whereby\.com$/i],
+];
+
+/** Stable key for the conferencing provider behind a join URL, so branding
+ * harvested from one event can be reused on another. */
+export function getMeetingProvider(url?: string | null): string | undefined {
+  if (!url) return undefined;
+  let host: string;
+  try {
+    host = new URL(url).hostname;
+  } catch {
+    return undefined;
+  }
+  return PROVIDER_HOSTS.find(([, pattern]) => pattern.test(host))?.[0];
+}

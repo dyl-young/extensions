@@ -2,13 +2,15 @@ import { Color, getPreferenceValues, Icon, LaunchProps, List } from "@raycast/ap
 import { useEvents, withGoogleAPIs } from "./lib/google";
 import { calendar_v3 } from "@googleapis/calendar";
 import { formatRecurrence } from "./lib/utils";
-import { getMeetingUrl } from "./lib/meeting-url";
+import { getMeetingUrl, getMeetingProvider } from "./lib/meeting-url";
+import { mergeConferenceBranding, type ConferenceBranding } from "./lib/conference-branding";
 import useCalendars from "./hooks/useCalendars";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { useCachedState } from "@raycast/utils";
 import EventActions from "./components/EventActions";
 import CalendarSelector from "./components/CalendarSelector";
 
-function getAccessories(event: calendar_v3.Schema$Event, showLocation: boolean) {
+function getAccessories(event: calendar_v3.Schema$Event, showLocation: boolean, branding: ConferenceBranding) {
   const accessories = new Array<List.Item.Accessory>();
 
   if (showLocation && event.location) {
@@ -27,11 +29,15 @@ function getAccessories(event: calendar_v3.Schema$Event, showLocation: boolean) 
     accessories.push(accessory);
   }
 
-  if (getMeetingUrl(event)) {
+  const meetingUrl = getMeetingUrl(event);
+  if (meetingUrl) {
     const solution = event.conferenceData?.conferenceSolution;
+    const provider = getMeetingProvider(meetingUrl);
+    const harvested = provider ? branding[provider] : undefined;
+    const name = solution?.name ?? harvested?.name;
     accessories.push({
-      icon: solution?.iconUri ?? Icon.Video,
-      tooltip: solution?.name ? `Conference: ${solution.name}` : "Meeting link available",
+      icon: solution?.iconUri ?? harvested?.iconUri ?? Icon.Video,
+      tooltip: name ? `Conference: ${name}` : "Meeting link available",
     });
   }
 
@@ -125,6 +131,14 @@ function Command(props: LaunchProps) {
   const [selectedCalendarId, setSelectedCalendarId] = useState<string | null>(calendarId ?? null);
   const { data, isLoading, pagination, revalidate } = useEvents(selectedCalendarId);
   const { data: calendars, isLoading: calendarsIsLoading, revalidate: revalidateCalendars } = useCalendars();
+  const [cachedBranding, setCachedBranding] = useCachedState<ConferenceBranding>("conference-branding", {});
+
+  // Reuse provider icons from add-on-created events for events whose join link
+  // we recovered from the location/description text.
+  const branding = useMemo(() => mergeConferenceBranding(cachedBranding, data ?? []), [cachedBranding, data]);
+  useEffect(() => {
+    if (branding !== cachedBranding) setCachedBranding(branding);
+  }, [branding, cachedBranding, setCachedBranding]);
 
   const selectedCalendar = useMemo(() => {
     const allCalendars = [...(calendars?.selected ?? []), ...(calendars?.unselected ?? [])];
@@ -216,7 +230,7 @@ function Command(props: LaunchProps) {
                 icon={getIcon(event)}
                 title={event.summary ?? "Untitled Event"}
                 subtitle={formatEventTime(event, section)}
-                accessories={getAccessories(event, showLocation)}
+                accessories={getAccessories(event, showLocation, branding)}
                 actions={
                   <EventActions
                     event={event}
