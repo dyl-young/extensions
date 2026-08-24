@@ -232,9 +232,6 @@ export function taskCalendarUrl(task: Pick<Task, "due">): string | undefined {
   return due ? calendarDayUrl(due) : undefined;
 }
 
-/** Calendar's own Tasks view: every task, in the same order Google shows them. */
-export const TASKS_IN_CALENDAR_URL = "https://calendar.google.com/calendar/u/0/r/tasks";
-
 /**
  * The task itself in Google Tasks. `webViewLink` is the task's own page; without
  * it there is still the app, which beats an action that does nothing.

@@ -16,7 +16,6 @@ import { useState } from "react";
 import { withGoogleTasks } from "./api/oauth";
 import { deleteTask, fetchAgenda, toggleTask, type TaskList } from "./api/tasks";
 import {
-  TASKS_IN_CALENDAR_URL,
   completedLabel,
   dueLabel,
   groupTasks,
@@ -142,7 +141,9 @@ function Command() {
 
     return (
       <ActionPanel>
-        <Action.OpenInBrowser title="Open Tasks in Google Calendar" icon={Icon.Calendar} url={TASKS_IN_CALENDAR_URL} />
+        {/* The task's own page, which opens with it selected — the closest thing
+            to "show me this one", and why opening is the primary action. */}
+        <Action.OpenInBrowser title="Open Task in Google Tasks" icon={Icon.Link} url={taskWebUrl(task)} />
         <Action
           title={done ? "Mark as Not Done" : "Mark as Done"}
           icon={done ? Icon.Circle : Icon.Checkmark}
@@ -163,18 +164,12 @@ function Command() {
             target={<TaskDetail task={task} actions={actionsFor(task, false)} />}
           />
         )}
-        <Action.OpenInBrowser
-          title="Open Task in Google Tasks"
-          icon={Icon.Link}
-          url={taskWebUrl(task)}
-          shortcut={Keyboard.Shortcut.Common.Open}
-        />
         {calendarUrl && (
           <Action.OpenInBrowser
             title="Open Day in Google Calendar"
             icon={Icon.Calendar}
             url={calendarUrl}
-            shortcut={Keyboard.Shortcut.Common.OpenWith}
+            shortcut={Keyboard.Shortcut.Common.Open}
           />
         )}
         <ActionPanel.Section>

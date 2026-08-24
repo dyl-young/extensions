@@ -28,13 +28,12 @@ not carry the `tasks` scope.
 
 | Key | Action |
 | --- | --- |
-| `⏎` | Open Tasks in Google Calendar |
+| `⏎` | Open the task in Google Tasks |
 | `⌘⏎` | Mark as done / not done |
 | `⌘D` | Show details (notes, list, timestamps) |
 | `⌘E` | Edit task (title, date, list, notes) |
 | `⌘N` | New task, scheduled today |
-| `⌘O` | Open the task in Google Tasks |
-| `⌘⇧O` | Open the task's day in Google Calendar |
+| `⌘O` | Open the task's day in Google Calendar |
 | `⌘R` | Refresh |
 | `⌃X` | Delete task (confirms first) |
 
