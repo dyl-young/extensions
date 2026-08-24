@@ -24,6 +24,11 @@ export type TaskSection = {
   tasks: Task[];
 };
 
+/** Completed tasks older than this drop out of the list rather than piling up. */
+const COMPLETED_WINDOW_DAYS = 30;
+
+export const COMPLETED_SECTION = "Completed";
+
 export function isCompleted(task: Pick<Task, "status">): boolean {
   return task.status === "completed";
 }
@@ -60,10 +65,43 @@ function daysBetween(from: Date, to: Date): number {
 }
 
 /**
+ * When a task was ticked off. Google only sets `completed` on tasks completed
+ * through the API or the app; `updated` is the nearest stand-in for anything
+ * that arrives without it.
+ */
+export function completionDate(task: Pick<Task, "completed" | "updated">): Date | undefined {
+  const stamp = task.completed ?? task.updated;
+  if (!stamp) return undefined;
+  const date = new Date(stamp);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
+/**
+ * A done task is only worth showing while it is still fresh enough to be worth
+ * un-ticking. One that cannot be dated at all is kept — better a stale row than
+ * a task that silently vanishes.
+ */
+export function isRecentlyCompleted(task: Pick<Task, "completed" | "updated">, now = new Date()): boolean {
+  const completed = completionDate(task);
+  if (!completed) return true;
+  return daysBetween(completed, now) <= COMPLETED_WINDOW_DAYS;
+}
+
+/** Done is done: a completed task is never late, however old its due date. */
+export function isOverdue(task: Pick<Task, "status" | "due">, now = new Date()): boolean {
+  if (isCompleted(task)) return false;
+  const due = parseDueDate(task.due);
+  return due !== undefined && daysBetween(now, due) < 0;
+}
+
+/**
  * Section heading for a task. Undated tasks are labelled rather than dropped —
  * a task with no date is still a task.
  */
-export function getTaskSection(due: Date | undefined, now = new Date()): string {
+export function getTaskSection(task: Pick<Task, "status" | "due">, now = new Date()): string {
+  if (isCompleted(task)) return COMPLETED_SECTION;
+
+  const due = parseDueDate(task.due);
   if (!due) return "No Date";
 
   const offset = daysBetween(now, due);
@@ -97,17 +135,37 @@ export function sortTasks(tasks: Task[]): Task[] {
   });
 }
 
+/** Most recently ticked off first — the ones most likely to be un-ticked. */
+export function sortCompleted(tasks: Task[], now = new Date()): Task[] {
+  return [...tasks].sort((a, b) => {
+    const doneA = completionDate(a)?.getTime() ?? now.getTime();
+    const doneB = completionDate(b)?.getTime() ?? now.getTime();
+    if (doneA !== doneB) return doneB - doneA;
+    return a.title.localeCompare(b.title);
+  });
+}
+
 /**
- * Groups tasks into sections. Because the input is sorted chronologically, first
- * appearance already puts the sections in the right order — Overdue first, No
- * Date last — with no separate section-ordering pass to keep in sync.
+ * Groups tasks into sections. Because the input is ordered — open tasks
+ * chronologically, then everything already done — first appearance already puts
+ * the sections in the right order, Overdue first and Completed last, with no
+ * separate section-ordering pass to keep in sync.
+ *
+ * Done tasks are pulled out of their day: a task that has been ticked off is not
+ * overdue, and is no longer part of the agenda.
  */
 export function groupTasks(tasks: Task[], now = new Date()): TaskSection[] {
+  const open = sortTasks(tasks.filter((task) => !isCompleted(task)));
+  const done = sortCompleted(
+    tasks.filter((task) => isCompleted(task) && isRecentlyCompleted(task, now)),
+    now,
+  );
+
   const sections: TaskSection[] = [];
   const byName = new Map<string, TaskSection>();
 
-  for (const task of sortTasks(tasks)) {
-    const name = getTaskSection(parseDueDate(task.due), now);
+  for (const task of [...open, ...done]) {
+    const name = getTaskSection(task, now);
     let section = byName.get(name);
     if (!section) {
       section = { name, tasks: [] };

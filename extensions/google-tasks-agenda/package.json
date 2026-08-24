@@ -34,7 +34,7 @@
       "default": true,
       "title": "Display",
       "label": "Show completed tasks",
-      "description": "Keep completed tasks in the list so they can be un-ticked"
+      "description": "Show a Completed section at the bottom with tasks ticked off in the last 30 days"
     }
   ],
   "dependencies": {
