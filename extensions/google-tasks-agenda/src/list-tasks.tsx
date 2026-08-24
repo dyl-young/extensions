@@ -12,6 +12,7 @@ import {
   showToast,
 } from "@raycast/api";
 import { showFailureToast, useCachedPromise } from "@raycast/utils";
+import { useState } from "react";
 import { withGoogleTasks } from "./api/oauth";
 import { deleteTask, fetchAgenda, toggleTask, type TaskList } from "./api/tasks";
 import {
@@ -25,6 +26,7 @@ import {
 } from "./lib/schedule";
 import TaskDetail from "./components/TaskDetail";
 import CreateTaskForm from "./components/CreateTaskForm";
+import TaskListDropdown, { ALL_LISTS } from "./components/TaskListDropdown";
 
 const EMPTY = { lists: [] as TaskList[], tasks: [] as Task[] };
 
@@ -58,6 +60,7 @@ function accessories(task: Task, showListName: boolean): List.Item.Accessory[] {
 
 function Command() {
   const { showCompleted } = getPreferenceValues<Preferences>();
+  const [listId, setListId] = useState<string>(ALL_LISTS);
 
   const { data, isLoading, revalidate, mutate } = useCachedPromise(
     // withGoogleTasks guarantees a token before this renders, so there is no
@@ -67,7 +70,12 @@ function Command() {
     { initialData: EMPTY, failureToastOptions: { title: "Could not load tasks" } },
   );
 
-  const sections = groupTasks(data.tasks);
+  const visible = listId === ALL_LISTS ? data.tasks : data.tasks.filter((task) => task.listId === listId);
+  const sections = groupTasks(visible);
+  // The list name only informs when the view is actually mixing lists.
+  const showListName = listId === ALL_LISTS && data.lists.length > 1;
+  // A filtered view is a statement of intent: new tasks belong in that list.
+  const selectedListId = listId === ALL_LISTS ? undefined : listId;
 
   async function onToggle(task: Task) {
     const done = isCompleted(task);
@@ -148,7 +156,7 @@ function Command() {
             title="New Task"
             icon={Icon.Plus}
             shortcut={Keyboard.Shortcut.Common.New}
-            target={<CreateTaskForm lists={data.lists} onCreated={revalidate} />}
+            target={<CreateTaskForm lists={data.lists} defaultListId={selectedListId} onCreated={revalidate} />}
           />
           <Action.CopyToClipboard
             title="Copy Title"
@@ -176,7 +184,11 @@ function Command() {
   }
 
   return (
-    <List isLoading={isLoading} searchBarPlaceholder="Search tasks">
+    <List
+      isLoading={isLoading}
+      searchBarPlaceholder="Search tasks"
+      searchBarAccessory={<TaskListDropdown lists={data.lists} onChange={setListId} />}
+    >
       <List.EmptyView
         icon={Icon.CheckCircle}
         title={isLoading ? "Loading tasks" : "Nothing scheduled"}
@@ -186,7 +198,7 @@ function Command() {
             <Action.Push
               title="New Task"
               icon={Icon.Plus}
-              target={<CreateTaskForm lists={data.lists} onCreated={revalidate} />}
+              target={<CreateTaskForm lists={data.lists} defaultListId={selectedListId} onCreated={revalidate} />}
             />
           </ActionPanel>
         }
@@ -199,7 +211,7 @@ function Command() {
               icon={taskIcon(task)}
               title={task.title}
               subtitle={subtitleFor(task, section.name)}
-              accessories={accessories(task, data.lists.length > 1)}
+              accessories={accessories(task, showListName)}
               actions={actionsFor(task)}
             />
           ))}

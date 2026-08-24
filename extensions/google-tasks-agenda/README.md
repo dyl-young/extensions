@@ -36,7 +36,8 @@ not carry the `tasks` scope.
 | `⌃X` | Delete task (confirms first) |
 
 Tasks are grouped **Overdue → Today → Tomorrow → Rest of month → later months → No
-Date**, chronological throughout.
+Date → Completed**, chronological throughout. The dropdown in the search bar narrows
+the agenda to a single task list; new tasks then default to that list.
 
 ## Notes
 
@@ -46,5 +47,10 @@ Date**, chronological throughout.
 - **`⌘O` opens the day, not the task.** Google Calendar has no deep link to an
   individual task, so the action opens the day view the task appears on. Undated
   tasks appear nowhere in the calendar, so the action is hidden for them.
-- **Completed tasks stay listed** (see the *Show completed tasks* preference) so
-  `⏎` can un-tick them.
+- **Completed tasks sink to the bottom.** A task that is done is not overdue, so it
+  leaves its day and joins the *Completed* section, most recently ticked off first.
+  Only the last 30 days are kept — enough to un-tick a mistake without the list
+  filling up with history. Turn the section off entirely with the *Show completed
+  tasks* preference.
+- **Overdue tasks are red**, icon and date alike, so how late something is reads at
+  a glance rather than from the section heading.

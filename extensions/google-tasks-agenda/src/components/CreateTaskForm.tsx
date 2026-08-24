@@ -10,7 +10,15 @@ import { createTask, type TaskList } from "../api/tasks";
  * There is no all-day switch because Google Tasks has no other kind: `due` is a
  * calendar date and any time component is ignored, so every task is all-day.
  */
-export default function CreateTaskForm({ lists, onCreated }: { lists: TaskList[]; onCreated: () => void }) {
+export default function CreateTaskForm({
+  lists,
+  defaultListId,
+  onCreated,
+}: {
+  lists: TaskList[];
+  defaultListId?: string;
+  onCreated: () => void;
+}) {
   const { pop } = useNavigation();
   const [titleError, setTitleError] = useState<string | undefined>();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -60,7 +68,7 @@ export default function CreateTaskForm({ lists, onCreated }: { lists: TaskList[]
         onChange={() => setTitleError(undefined)}
       />
       <Form.DatePicker id="due" title="Scheduled" type={Form.DatePicker.Type.Date} defaultValue={new Date()} />
-      <Form.Dropdown id="listId" title="List" defaultValue={lists[0]?.id}>
+      <Form.Dropdown id="listId" title="List" defaultValue={defaultListId ?? lists[0]?.id}>
         {lists.map((list) => (
           <Form.Dropdown.Item key={list.id} value={list.id} title={list.title} />
         ))}
