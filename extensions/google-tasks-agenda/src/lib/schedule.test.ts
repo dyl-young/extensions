@@ -66,9 +66,11 @@ test("distinguishes a future year from the same month this year", () => {
   assert.equal(getTaskSection(due("2027-08-24"), NOW), "August 2027");
 });
 
-test("sections a done task as completed, whatever its due date", () => {
-  assert.equal(getTaskSection({ status: "completed", due: "2026-07-01T00:00:00.000Z" }, NOW), "Completed");
-  assert.equal(getTaskSection({ status: "completed" }, NOW), "Completed");
+test("sections a done task by its date, like any other", () => {
+  // Checking a task off must not move it, so its section cannot depend on status.
+  assert.equal(getTaskSection({ status: "completed", due: "2026-07-01T00:00:00.000Z" }, NOW), "Overdue");
+  assert.equal(getTaskSection({ status: "completed", due: "2026-08-24T00:00:00.000Z" }, NOW), "Today");
+  assert.equal(getTaskSection({ status: "completed" }, NOW), "No Date");
 });
 
 test("a task that is done is not overdue", () => {
@@ -204,60 +206,53 @@ test("groups an empty list into no sections", () => {
   assert.deepEqual(groupTasks([], NOW), []);
 });
 
-test("puts done tasks in their own section at the bottom, not in Overdue", () => {
-  const sections = groupTasks(
-    [
-      task({
-        id: "done",
-        title: "done but late",
-        status: "completed",
-        due: "2026-08-01T00:00:00.000Z",
-        completed: "2026-08-20T09:00:00.000Z",
-      }),
-      task({ id: "late", title: "still late", due: "2026-08-01T00:00:00.000Z" }),
-      task({ id: "today", title: "today", due: "2026-08-24T00:00:00.000Z" }),
-    ],
-    NOW,
+test("leaves a checked task exactly where it was", () => {
+  const day = "2026-08-24T00:00:00.000Z";
+  const before = [
+    task({ id: "first", title: "first", due: day, position: "0001" }),
+    task({ id: "second", title: "second", due: day, position: "0002" }),
+    task({ id: "third", title: "third", due: day, position: "0003" }),
+  ];
+  const order = (tasks: Task[]) => groupTasks(tasks, NOW)[0].tasks.map((t) => t.id);
+
+  // Checking the middle one is the only difference between these two lists.
+  const after = before.map((t) =>
+    t.id === "second" ? { ...t, status: "completed", completed: "2026-08-24T09:00:00.000Z" } : t,
   );
-  assert.deepEqual(
-    sections.map((section) => section.name),
-    ["Overdue", "Today", "Completed"],
-  );
-  assert.deepEqual(
-    sections[0].tasks.map((t) => t.id),
-    ["late"],
-  );
+  assert.deepEqual(order(after), order(before));
 });
 
 test("drops completed tasks older than a week", () => {
+  const day = "2026-08-24T00:00:00.000Z";
   const sections = groupTasks(
     [
-      task({ id: "recent", title: "recent", status: "completed", completed: "2026-08-20T09:00:00.000Z" }),
-      task({ id: "ancient", title: "ancient", status: "completed", completed: "2026-05-01T09:00:00.000Z" }),
+      task({ id: "open", title: "open", due: day }),
+      task({ id: "recent", title: "recent", status: "completed", due: day, completed: "2026-08-20T09:00:00.000Z" }),
+      task({ id: "ancient", title: "ancient", status: "completed", due: day, completed: "2026-05-01T09:00:00.000Z" }),
     ],
     NOW,
   );
   assert.deepEqual(
-    sections.map((section) => section.name),
-    ["Completed"],
-  );
-  assert.deepEqual(
     sections[0].tasks.map((t) => t.id),
-    ["recent"],
+    ["open", "recent"],
   );
 });
 
-test("orders the completed section chronologically, like every other section", () => {
-  const done = (id: string, due?: string) =>
-    task({ id, title: id, status: "completed", completed: "2026-08-23T09:00:00.000Z", due });
-
+test("mingles done and open tasks in one order", () => {
+  const day = "2026-08-24T00:00:00.000Z";
+  const done = { status: "completed", completed: "2026-08-23T09:00:00.000Z" };
   const sections = groupTasks(
-    [done("undated"), done("later", "2026-08-22T00:00:00.000Z"), done("earlier", "2026-08-19T00:00:00.000Z")],
+    [
+      task({ id: "third", title: "third", due: day, position: "0003" }),
+      task({ id: "first", title: "first", due: day, position: "0001", ...done }),
+      task({ id: "second", title: "second", due: day, position: "0002" }),
+    ],
     NOW,
   );
+  assert.equal(sections.length, 1, "a checked task stays in its day rather than starting a section");
   assert.deepEqual(
     sections[0].tasks.map((t) => t.id),
-    ["earlier", "later", "undated"],
+    ["first", "second", "third"],
   );
 });
 

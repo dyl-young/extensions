@@ -34,7 +34,7 @@
       "default": true,
       "title": "Display",
       "label": "Show completed tasks",
-      "description": "Show a Completed section at the bottom with tasks ticked off in the last week"
+      "description": "Keep tasks ticked off in the last week visible, in place, so they can be un-ticked"
     }
   ],
   "dependencies": {

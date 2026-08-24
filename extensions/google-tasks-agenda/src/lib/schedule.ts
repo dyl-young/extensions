@@ -33,8 +33,6 @@ export type TaskSection = {
 /** Completed tasks older than this drop out of the list rather than piling up. */
 const COMPLETED_WINDOW_DAYS = 7;
 
-export const COMPLETED_SECTION = "Completed";
-
 export function isCompleted(task: Pick<Task, "status">): boolean {
   return task.status === "completed";
 }
@@ -114,8 +112,6 @@ export function isOverdue(task: Pick<Task, "status" | "due">, now = new Date()):
  * a task with no date is still a task.
  */
 export function getTaskSection(task: Pick<Task, "status" | "due">, now = new Date()): string {
-  if (isCompleted(task)) return COMPLETED_SECTION;
-
   const due = parseDueDate(task.due);
   if (!due) return "No Date";
 
@@ -170,24 +166,21 @@ export function sortTasks(tasks: Task[]): Task[] {
 }
 
 /**
- * Groups tasks into sections. Because the input is ordered — open tasks
- * chronologically, then everything already done — first appearance already puts
- * the sections in the right order, Overdue first and Completed last, with no
- * separate section-ordering pass to keep in sync.
+ * Groups tasks into sections. Because the input is sorted chronologically, first
+ * appearance already puts the sections in the right order — Overdue first, No
+ * Date last — with no separate section-ordering pass to keep in sync.
  *
- * Done tasks are pulled out of their day: a task that has been ticked off is not
- * overdue, and is no longer part of the agenda.
+ * Ticking a task off does not move it: it keeps the place its date and its
+ * manual order earned it, so the list a moment after checking something looks
+ * like the list a moment before. Only age removes it.
  */
 export function groupTasks(tasks: Task[], now = new Date()): TaskSection[] {
-  const open = sortTasks(tasks.filter((task) => !isCompleted(task)));
-  // Sorted the same way as everything above it: the list reads chronologically
-  // from top to bottom, done or not.
-  const done = sortTasks(tasks.filter((task) => isCompleted(task) && isRecentlyCompleted(task, now)));
+  const visible = tasks.filter((task) => !isCompleted(task) || isRecentlyCompleted(task, now));
 
   const sections: TaskSection[] = [];
   const byName = new Map<string, TaskSection>();
 
-  for (const task of [...open, ...done]) {
+  for (const task of sortTasks(visible)) {
     const name = getTaskSection(task, now);
     let section = byName.get(name);
     if (!section) {

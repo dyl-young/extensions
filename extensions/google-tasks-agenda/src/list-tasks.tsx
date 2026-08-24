@@ -16,7 +16,6 @@ import { useState } from "react";
 import { withGoogleTasks } from "./api/oauth";
 import { deleteTask, fetchAgenda, toggleTask, type TaskList } from "./api/tasks";
 import {
-  COMPLETED_SECTION,
   TASKS_IN_CALENDAR_URL,
   completedLabel,
   dueLabel,
@@ -49,9 +48,9 @@ function accessories(task: Task, sectionName: string, showListName: boolean): Li
   const items: List.Item.Accessory[] = [];
   const due = parseDueDate(task.due);
 
-  // The heading already says Today, Tomorrow and Completed; anywhere else the
-  // date earns its place on the row, in red when the task is late.
-  if (due && sectionName !== "Today" && sectionName !== "Tomorrow" && sectionName !== COMPLETED_SECTION) {
+  // The heading already says Today and Tomorrow; anywhere else the date earns
+  // its place on the row, in red when the task is late.
+  if (due && sectionName !== "Today" && sectionName !== "Tomorrow") {
     items.push({
       text: { value: dueLabel(due), color: isOverdue(task) ? Color.Red : Color.SecondaryText },
       tooltip: `Scheduled ${due.toLocaleDateString(undefined, { dateStyle: "full" })}`,
@@ -237,7 +236,7 @@ function Command() {
               key={`${task.listId}:${task.id}`}
               icon={taskIcon(task)}
               title={task.title}
-              subtitle={subtitleFor(task, section.name)}
+              subtitle={subtitleFor(task)}
               accessories={accessories(task, section.name, showListName)}
               actions={actionsFor(task)}
             />
@@ -251,9 +250,10 @@ function Command() {
 export default withGoogleTasks(Command);
 
 /**
- * Dates live on the right of the row now, so the subtitle is left to the one
- * thing the accessories cannot say: when a done task was actually done.
+ * Dates live on the right of the row, so the subtitle is left to the one thing
+ * the accessories cannot say: that a task is done, and when. Sitting where it
+ * always sat, a checked task needs to say so itself.
  */
-function subtitleFor(task: Task, sectionName: string): string | undefined {
-  return sectionName === COMPLETED_SECTION ? completedLabel(task) : undefined;
+function subtitleFor(task: Task): string | undefined {
+  return isCompleted(task) ? completedLabel(task) : undefined;
 }

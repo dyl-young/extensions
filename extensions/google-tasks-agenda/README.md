@@ -39,8 +39,8 @@ not carry the `tasks` scope.
 | `⌃X` | Delete task (confirms first) |
 
 Tasks are grouped **Overdue → Today → Tomorrow → Rest of month → later months → No
-Date → Completed**, chronological throughout. Within a day, tasks keep the manual
-order you dragged them into in Google Tasks. The dropdown in the search bar narrows
+Date**, chronological throughout. Within a day, tasks keep the manual order you
+dragged them into in Google Tasks. The dropdown in the search bar narrows
 the agenda to a single task list; new tasks then default to that list.
 
 ## Notes
@@ -53,11 +53,10 @@ the agenda to a single task list; new tasks then default to that list.
   Google attaches to a task made from mail or a doc.
 - **Starred tasks cannot be shown.** The Tasks API has no `starred` field, and no
   attachment list either; `links[]` is the closest thing it exposes.
-- **Completed tasks sink to the bottom.** A task that is done is not overdue, so it
-  leaves its day and joins the *Completed* section — still in date order, so the
-  whole list reads chronologically top to bottom. Only the last week is kept, enough
-  to un-tick a mistake without the list filling up with history. Turn the section off
-  entirely with the *Show completed tasks* preference.
+- **Ticking a task off does not move it.** A checked task keeps its place among the
+  unchecked ones, marked with a green check and the day it was done, so the list
+  looks the same either side of pressing `⌘⏎`. It drops out once it is more than a
+  week old, or immediately if you turn off the *Show completed tasks* preference.
 - **Editing happens in a form.** Raycast's detail view is read-only, so `⌘E` opens
   the same form used to create a task, pre-filled. Clearing the date unschedules
   the task; changing the list moves it there.
