@@ -33,6 +33,11 @@ export async function fetchLists(): Promise<TaskList[]> {
 
 type ApiTask = Omit<Task, "listId" | "listTitle">;
 
+async function fetchTasks(list: TaskList, params: URLSearchParams): Promise<ApiTask[]> {
+  const json = await request<{ items?: ApiTask[] }>(`/lists/${list.id}/tasks?${params}`);
+  return json?.items ?? [];
+}
+
 /**
  * Every task from every list, flattened, plus the lists themselves — the view
  * needs both and they come from the same round of requests.
@@ -40,23 +45,35 @@ type ApiTask = Omit<Task, "listId" | "listTitle">;
  * The API is per-list, so this fans out across lists and tags each task with
  * where it came from; without that the list name would be unavailable for display
  * and, more importantly, for addressing the task on later writes.
+ *
+ * Open and completed tasks are asked for separately, because `completedMin` is a
+ * filter on the completion timestamp and an open task has none — combining them
+ * in one request returns nothing but history. Two requests also stop a long tail
+ * of done tasks from eating a list's 100-row budget.
  */
 export async function fetchAgenda(showCompleted: boolean): Promise<{ lists: TaskList[]; tasks: Task[] }> {
   const lists = await fetchLists();
 
   const perList = await Promise.all(
     lists.map(async (list, listOrder) => {
-      const params = new URLSearchParams({
-        maxResults: "100",
-        showHidden: "true",
-        showCompleted: String(showCompleted),
-      });
-      // Ask only for the completed tasks that will actually be shown: the 100-row
-      // budget is better spent on open tasks than on history we would discard.
-      if (showCompleted) params.set("completedMin", completedSince().toISOString());
+      const open = fetchTasks(list, new URLSearchParams({ maxResults: "100", showCompleted: "false" }));
 
-      const json = await request<{ items?: ApiTask[] }>(`/lists/${list.id}/tasks?${params}`);
-      return (json?.items ?? []).map((item) => ({ ...item, listId: list.id, listTitle: list.title, listOrder }));
+      // A completed task is marked hidden once its list has been cleared, so the
+      // history request has to ask for hidden tasks to see any of it.
+      const done = showCompleted
+        ? fetchTasks(
+            list,
+            new URLSearchParams({
+              maxResults: "100",
+              showCompleted: "true",
+              showHidden: "true",
+              completedMin: completedSince().toISOString(),
+            }),
+          )
+        : Promise.resolve([]);
+
+      const items = (await Promise.all([open, done])).flat();
+      return items.map((item) => ({ ...item, listId: list.id, listTitle: list.title, listOrder }));
     }),
   );
 
