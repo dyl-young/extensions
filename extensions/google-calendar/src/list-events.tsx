@@ -3,6 +3,7 @@ import { useEvents, withGoogleAPIs } from "./lib/google";
 import { calendar_v3 } from "@googleapis/calendar";
 import { formatRecurrence } from "./lib/utils";
 import { truncate } from "./lib/text";
+import { getGuests } from "./lib/attendees";
 import { getMeetingUrl, getMeetingProvider, isMeetingUrlOnly } from "./lib/meeting-url";
 import { mergeConferenceBranding, type ConferenceBranding } from "./lib/conference-branding";
 import useCalendars from "./hooks/useCalendars";
@@ -44,11 +45,14 @@ function getAccessories(event: calendar_v3.Schema$Event, showLocation: boolean, 
     });
   }
 
-  if (event.attendees) {
+  // Booked rooms and equipment sit in `attendees` next to people; counting them
+  // overstates attendance and disagrees with Google's own guest count.
+  const guests = getGuests(event.attendees);
+  if (guests.length) {
     const accessory: List.Item.Accessory = {
-      text: `${event.attendees.length}`,
+      text: `${guests.length}`,
       icon: Icon.Person,
-      tooltip: event.attendees.map((attendee) => `${attendee.email} (${attendee.responseStatus})`).join("\n"),
+      tooltip: guests.map((attendee) => `${attendee.email} (${attendee.responseStatus})`).join("\n"),
     };
     accessories.push(accessory);
   }
