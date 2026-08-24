@@ -11,6 +11,7 @@ import {
   showToast,
 } from "@raycast/api";
 import { getCalendarClient } from "../lib/google";
+import { getMeetingUrl } from "../lib/meeting-url";
 import { showFailureToast } from "@raycast/utils";
 import { calendar_v3 } from "@googleapis/calendar";
 
@@ -25,9 +26,10 @@ const EventActions = ({
   calendar: calendar_v3.Schema$CalendarListEntry | null;
   revalidate: () => void;
 }) => {
+  const meetingUrl = getMeetingUrl(event);
   const meetingAction = {
     title: "Open Meeting",
-    url: event.conferenceData?.entryPoints?.[0]?.uri,
+    url: meetingUrl,
     shortcut: { modifiers: ["cmd"], key: "m" } as Keyboard.Shortcut,
   };
   const eventAction = {
@@ -127,10 +129,10 @@ const EventActions = ({
             shortcut={Keyboard.Shortcut.Common.CopyName}
           />
         )}
-        {event.conferenceData?.entryPoints?.[0]?.uri && (
+        {meetingUrl && (
           <Action.CopyToClipboard
             title="Copy Meeting Link"
-            content={event.conferenceData.entryPoints[0].uri}
+            content={meetingUrl}
             shortcut={{ modifiers: ["cmd", "shift"], key: "," }}
           />
         )}
