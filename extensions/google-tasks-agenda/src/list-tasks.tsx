@@ -25,7 +25,7 @@ import {
   type Task,
 } from "./lib/schedule";
 import TaskDetail from "./components/TaskDetail";
-import CreateTaskForm from "./components/CreateTaskForm";
+import TaskForm from "./components/TaskForm";
 import TaskListDropdown, { ALL_LISTS } from "./components/TaskListDropdown";
 
 const EMPTY = { lists: [] as TaskList[], tasks: [] as Task[] };
@@ -135,6 +135,12 @@ function Command() {
           icon={done ? Icon.Circle : Icon.CheckCircle}
           onAction={() => onToggle(task)}
         />
+        <Action.Push
+          title="Edit Task"
+          icon={Icon.Pencil}
+          shortcut={Keyboard.Shortcut.Common.Edit}
+          target={<TaskForm lists={data.lists} task={task} onSaved={revalidate} />}
+        />
         {calendarUrl && (
           <Action.OpenInBrowser
             title="Open in Google Calendar"
@@ -156,7 +162,7 @@ function Command() {
             title="New Task"
             icon={Icon.Plus}
             shortcut={Keyboard.Shortcut.Common.New}
-            target={<CreateTaskForm lists={data.lists} defaultListId={selectedListId} onCreated={revalidate} />}
+            target={<TaskForm lists={data.lists} defaultListId={selectedListId} onSaved={revalidate} />}
           />
           <Action.CopyToClipboard
             title="Copy Title"
@@ -198,7 +204,7 @@ function Command() {
             <Action.Push
               title="New Task"
               icon={Icon.Plus}
-              target={<CreateTaskForm lists={data.lists} defaultListId={selectedListId} onCreated={revalidate} />}
+              target={<TaskForm lists={data.lists} defaultListId={selectedListId} onSaved={revalidate} />}
             />
           </ActionPanel>
         }

@@ -31,6 +31,7 @@ not carry the `tasks` scope.
 | `⏎` | Mark as done / not done |
 | `⌘O` | Open the task's day in Google Calendar |
 | `⌘I` | Show details (notes, list, timestamps) |
+| `⌘E` | Edit task (title, date, list, notes) |
 | `⌘N` | New task, scheduled today |
 | `⌘R` | Refresh |
 | `⌃X` | Delete task (confirms first) |
@@ -52,5 +53,8 @@ the agenda to a single task list; new tasks then default to that list.
   Only the last 30 days are kept — enough to un-tick a mistake without the list
   filling up with history. Turn the section off entirely with the *Show completed
   tasks* preference.
+- **Editing happens in a form.** Raycast's detail view is read-only, so `⌘E` opens
+  the same form used to create a task, pre-filled. Clearing the date unschedules
+  the task; changing the list moves it there.
 - **Overdue tasks are red**, icon and date alike, so how late something is reads at
   a glance rather than from the section heading.

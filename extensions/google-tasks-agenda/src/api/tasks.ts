@@ -1,5 +1,6 @@
 import fetch from "node-fetch";
 import { getAccessToken } from "@raycast/utils";
+import { hasChanges, needsMove, taskPatch, type TaskInput } from "../lib/edits";
 import { formatDueDate, isCompleted, type Task } from "../lib/schedule";
 
 const API = "https://tasks.googleapis.com/tasks/v1";
@@ -79,6 +80,22 @@ export async function createTask(input: { listId: string; title: string; notes?:
       due: input.due ? formatDueDate(input.due) : undefined,
     },
   });
+}
+
+/**
+ * Saves an edited task. A list change is a move, not a field: `tasklist` is part
+ * of the task's address rather than its body, so it takes its own request — and
+ * the patch goes first, while the task is still where we know it to be.
+ */
+export async function updateTask(task: Task, input: TaskInput): Promise<void> {
+  const patch = taskPatch(task, input);
+  if (hasChanges(patch)) {
+    await request(`/lists/${task.listId}/tasks/${task.id}`, { method: "PATCH", body: patch });
+  }
+  if (needsMove(task, input)) {
+    const params = new URLSearchParams({ destinationTasklist: input.listId });
+    await request(`/lists/${task.listId}/tasks/${task.id}/move?${params}`, { method: "POST" });
+  }
 }
 
 export async function deleteTask(task: Task): Promise<void> {
