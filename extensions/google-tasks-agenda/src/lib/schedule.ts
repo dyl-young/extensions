@@ -14,9 +14,15 @@ export type Task = {
   parent?: string;
   updated?: string;
   webViewLink?: string;
+  /** Lexicographic, per list: the manual order set by dragging in Google Tasks. */
+  position?: string;
+  /** Read-only references Google attaches, e.g. the mail a task was made from. */
+  links?: { type?: string; description?: string; link?: string }[];
   /** The list this task came from; the API returns tasks per list. */
   listId: string;
   listTitle: string;
+  /** Where the list sits in the user's own ordering of their lists. */
+  listOrder?: number;
 };
 
 export type TaskSection = {
@@ -82,6 +88,14 @@ export function completionDate(task: Pick<Task, "completed" | "updated">): Date 
  * One that cannot be dated at all is kept — better a stale row than a task that
  * silently vanishes.
  */
+/**
+ * The oldest completion still worth fetching — the same cutoff the list applies,
+ * so the API can drop the rest before it ever reaches us.
+ */
+export function completedSince(now = new Date()): Date {
+  return new Date(startOfDay(now).getTime() - COMPLETED_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+}
+
 export function isRecentlyCompleted(task: Pick<Task, "completed" | "updated">, now = new Date()): boolean {
   const completed = completionDate(task);
   if (!completed) return true;
@@ -120,8 +134,21 @@ export function getTaskSection(task: Pick<Task, "status" | "due">, now = new Dat
 }
 
 /**
- * Chronological, undated last, alphabetical within a day so the order is stable
- * between refreshes rather than following the API's `position` field.
+ * `position` is a lexicographic string, and only comparable between siblings of
+ * the same list. A task without one sorts last rather than winning by accident.
+ */
+function comparePosition(a?: string, b?: string): number {
+  if (a === b) return 0;
+  if (!a) return 1;
+  if (!b) return -1;
+  return a < b ? -1 : 1;
+}
+
+/**
+ * Chronological, undated last. Within a single day the manual order from the
+ * Google Tasks UI is kept — that arrangement is deliberate, and reproducing it
+ * here means the two views agree. Across lists there is no shared order to
+ * honour, so the user's own ordering of their lists decides.
  */
 export function sortTasks(tasks: Task[]): Task[] {
   return [...tasks].sort((a, b) => {
@@ -132,7 +159,13 @@ export function sortTasks(tasks: Task[]): Task[] {
     if (dueA && !dueB) return -1;
     if (!dueA && dueB) return 1;
 
-    return a.title.localeCompare(b.title);
+    if (a.listId !== b.listId) {
+      const byList = (a.listOrder ?? 0) - (b.listOrder ?? 0);
+      return byList !== 0 ? byList : a.listTitle.localeCompare(b.listTitle);
+    }
+
+    const byPosition = comparePosition(a.position, b.position);
+    return byPosition !== 0 ? byPosition : a.title.localeCompare(b.title);
   });
 }
 
@@ -169,6 +202,30 @@ export function groupTasks(tasks: Task[], now = new Date()): TaskSection[] {
 }
 
 /**
+ * How a date reads on a row, next to a heading that already says roughly when:
+ * relative while that is the natural way to say it, absolute once counting days
+ * stops being useful.
+ */
+export function dueLabel(due: Date, now = new Date()): string {
+  const offset = daysBetween(now, due);
+  if (offset === 0) return "Today";
+  if (offset === 1) return "Tomorrow";
+  if (offset === -1) return "Yesterday";
+  if (offset < -1) return `${-offset} days ago`;
+  return due.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+}
+
+/** What a done row says in place of its due date. */
+export function completedLabel(task: Pick<Task, "completed" | "updated">, now = new Date()): string | undefined {
+  const done = completionDate(task);
+  if (!done) return undefined;
+  const offset = daysBetween(done, now);
+  if (offset === 0) return "Done today";
+  if (offset === 1) return "Done yesterday";
+  return `Done ${done.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}`;
+}
+
+/**
  * Google Calendar has no deep link to an individual task, so open the day the
  * task sits on — the closest thing to "show me this in my calendar".
  */
@@ -182,10 +239,12 @@ export function taskCalendarUrl(task: Pick<Task, "due">): string | undefined {
   return due ? calendarDayUrl(due) : undefined;
 }
 
+/** Calendar's own Tasks view: every task, in the same order Google shows them. */
+export const TASKS_IN_CALENDAR_URL = "https://calendar.google.com/calendar/u/0/r/tasks";
+
 /**
- * Where to send someone when the calendar cannot help: the task itself in Google
- * Tasks. `webViewLink` is the task's own page; without it there is still the app,
- * which beats an action that does nothing.
+ * The task itself in Google Tasks. `webViewLink` is the task's own page; without
+ * it there is still the app, which beats an action that does nothing.
  */
 export function taskWebUrl(task: Pick<Task, "webViewLink">): string {
   return task.webViewLink ?? "https://tasks.google.com";

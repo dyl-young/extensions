@@ -36,6 +36,14 @@ export default function TaskDetail({ task, actions }: { task: Task; actions?: Re
             <Detail.Metadata.Label title="Completed" text={new Date(task.completed).toLocaleString()} />
           )}
           <Detail.Metadata.Label title="List" icon={Icon.List} text={task.listTitle} />
+          {task.links?.map((link, index) => (
+            <Detail.Metadata.Link
+              key={link.link ?? index}
+              title={index === 0 ? "Links" : ""}
+              target={link.link ?? ""}
+              text={link.description?.trim() || link.type || "Related link"}
+            />
+          ))}
           {task.parent && <Detail.Metadata.Label title="Subtask of" text={task.parent} />}
           {task.updated && (
             <Detail.Metadata.Label title="Last updated" text={new Date(task.updated).toLocaleString()} />

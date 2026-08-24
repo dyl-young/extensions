@@ -1,7 +1,7 @@
 import fetch from "node-fetch";
 import { getAccessToken } from "@raycast/utils";
 import { hasChanges, needsMove, taskPatch, type TaskInput } from "../lib/edits";
-import { formatDueDate, isCompleted, type Task } from "../lib/schedule";
+import { completedSince, formatDueDate, isCompleted, type Task } from "../lib/schedule";
 
 const API = "https://tasks.googleapis.com/tasks/v1";
 
@@ -45,14 +45,18 @@ export async function fetchAgenda(showCompleted: boolean): Promise<{ lists: Task
   const lists = await fetchLists();
 
   const perList = await Promise.all(
-    lists.map(async (list) => {
+    lists.map(async (list, listOrder) => {
       const params = new URLSearchParams({
         maxResults: "100",
         showHidden: "true",
         showCompleted: String(showCompleted),
       });
+      // Ask only for the completed tasks that will actually be shown: the 100-row
+      // budget is better spent on open tasks than on history we would discard.
+      if (showCompleted) params.set("completedMin", completedSince().toISOString());
+
       const json = await request<{ items?: ApiTask[] }>(`/lists/${list.id}/tasks?${params}`);
-      return (json?.items ?? []).map((item) => ({ ...item, listId: list.id, listTitle: list.title }));
+      return (json?.items ?? []).map((item) => ({ ...item, listId: list.id, listTitle: list.title, listOrder }));
     }),
   );
 

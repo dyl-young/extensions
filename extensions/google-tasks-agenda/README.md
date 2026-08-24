@@ -28,16 +28,19 @@ not carry the `tasks` scope.
 
 | Key | Action |
 | --- | --- |
-| `⏎` | Open the task's day in Google Calendar |
+| `⏎` | Open Tasks in Google Calendar |
 | `⌘⏎` | Mark as done / not done |
 | `⌘D` | Show details (notes, list, timestamps) |
 | `⌘E` | Edit task (title, date, list, notes) |
 | `⌘N` | New task, scheduled today |
+| `⌘O` | Open the task in Google Tasks |
+| `⌘⇧O` | Open the task's day in Google Calendar |
 | `⌘R` | Refresh |
 | `⌃X` | Delete task (confirms first) |
 
 Tasks are grouped **Overdue → Today → Tomorrow → Rest of month → later months → No
-Date → Completed**, chronological throughout. The dropdown in the search bar narrows
+Date → Completed**, chronological throughout. Within a day, tasks keep the manual
+order you dragged them into in Google Tasks. The dropdown in the search bar narrows
 the agenda to a single task list; new tasks then default to that list.
 
 ## Notes
@@ -45,10 +48,11 @@ the agenda to a single task list; new tasks then default to that list.
 - **Tasks have no time of day.** The API stores `due` as a calendar date and ignores
   any time component, so every task is effectively all-day. There is no all-day
   toggle because there is nothing to toggle.
-- **`⏎` opens the day, not the task.** Google Calendar has no deep link to an
-  individual task, so the action opens the day view the task appears on. An undated
-  task appears on no day — there `⏎` opens the task in Google Tasks instead, so the
-  key always does something.
+- **Rows carry what the API gives us.** Due date (red once late, relative while that
+  reads naturally), a marker for notes, and a marker for links — the references
+  Google attaches to a task made from mail or a doc.
+- **Starred tasks cannot be shown.** The Tasks API has no `starred` field, and no
+  attachment list either; `links[]` is the closest thing it exposes.
 - **Completed tasks sink to the bottom.** A task that is done is not overdue, so it
   leaves its day and joins the *Completed* section — still in date order, so the
   whole list reads chronologically top to bottom. Only the last week is kept, enough

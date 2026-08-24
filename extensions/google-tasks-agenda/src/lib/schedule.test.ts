@@ -2,8 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   calendarDayUrl,
+  completedLabel,
+  completedSince,
   completionDate,
   formatDueDate,
+  dueLabel,
   getTaskSection,
   groupTasks,
   isCompleted,
@@ -102,7 +105,19 @@ test("sorts chronologically with undated tasks last", () => {
   );
 });
 
-test("breaks same-day ties alphabetically so order is stable across refreshes", () => {
+test("keeps the manual Google Tasks order within a day", () => {
+  const tasks = [
+    task({ id: "2", title: "Alpha", due: "2026-08-25T00:00:00.000Z", position: "00000000000000000002" }),
+    task({ id: "1", title: "Beta", due: "2026-08-25T00:00:00.000Z", position: "00000000000000000001" }),
+  ];
+  // Dragged order wins over the alphabet: the arrangement is deliberate.
+  assert.deepEqual(
+    sortTasks(tasks).map((t) => t.title),
+    ["Beta", "Alpha"],
+  );
+});
+
+test("falls back to the alphabet when there is no manual order to keep", () => {
   const tasks = [
     task({ id: "2", title: "Beta", due: "2026-08-25T00:00:00.000Z" }),
     task({ id: "1", title: "Alpha", due: "2026-08-25T00:00:00.000Z" }),
@@ -110,6 +125,30 @@ test("breaks same-day ties alphabetically so order is stable across refreshes", 
   assert.deepEqual(
     sortTasks(tasks).map((t) => t.title),
     ["Alpha", "Beta"],
+  );
+});
+
+test("sorts a task with no position after one that has it", () => {
+  const tasks = [
+    task({ id: "none", title: "Zulu", due: "2026-08-25T00:00:00.000Z" }),
+    task({ id: "placed", title: "Alpha", due: "2026-08-25T00:00:00.000Z", position: "00000000000000000009" }),
+  ];
+  assert.deepEqual(
+    sortTasks(tasks).map((t) => t.id),
+    ["placed", "none"],
+  );
+});
+
+test("orders same-day tasks from different lists by the user's list order", () => {
+  const due = "2026-08-25T00:00:00.000Z";
+  const tasks = [
+    task({ id: "second", title: "Alpha", due, listId: "B", listTitle: "admin", listOrder: 1, position: "0001" }),
+    task({ id: "first", title: "Zulu", due, listId: "A", listTitle: "My Tasks", listOrder: 0, position: "0009" }),
+  ];
+  // Positions are only comparable within a list, so they must not decide here.
+  assert.deepEqual(
+    sortTasks(tasks).map((t) => t.id),
+    ["first", "second"],
   );
 });
 
@@ -220,6 +259,37 @@ test("orders the completed section chronologically, like every other section", (
     sections[0].tasks.map((t) => t.id),
     ["earlier", "later", "undated"],
   );
+});
+
+test("says how a date reads on a row", () => {
+  assert.equal(dueLabel(new Date(2026, 7, 24), NOW), "Today");
+  assert.equal(dueLabel(new Date(2026, 7, 25), NOW), "Tomorrow");
+  assert.equal(dueLabel(new Date(2026, 7, 23), NOW), "Yesterday");
+  assert.equal(dueLabel(new Date(2026, 7, 18), NOW), "6 days ago");
+  // Past the point where counting days helps, the label is just the date — how
+  // Intl spells that is its business, not this test's.
+  const later = new Date(2026, 8, 2);
+  assert.equal(
+    dueLabel(later, NOW),
+    later.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }),
+  );
+});
+
+test("says when a done task was done", () => {
+  assert.equal(completedLabel({ completed: "2026-08-24T09:00:00.000Z" }, NOW), "Done today");
+  assert.equal(completedLabel({ completed: "2026-08-23T09:00:00.000Z" }, NOW), "Done yesterday");
+  const done = new Date("2026-08-19T09:00:00.000Z");
+  const spelled = done.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+  assert.equal(completedLabel({ completed: done.toISOString() }, NOW), `Done ${spelled}`);
+  assert.equal(completedLabel({}, NOW), undefined);
+});
+
+test("asks the API for exactly the completions it will show", () => {
+  // The cutoff the request carries has to match the one the list applies, or the
+  // window would quietly differ between what is fetched and what is displayed.
+  const since = completedSince(NOW);
+  assert.equal(isRecentlyCompleted({ completed: since.toISOString() }, NOW), true);
+  assert.equal(isRecentlyCompleted({ completed: new Date(since.getTime() - 1000).toISOString() }, NOW), false);
 });
 
 test("recognises completed tasks", () => {

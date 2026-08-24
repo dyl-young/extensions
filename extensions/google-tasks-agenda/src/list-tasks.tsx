@@ -17,6 +17,9 @@ import { withGoogleTasks } from "./api/oauth";
 import { deleteTask, fetchAgenda, toggleTask, type TaskList } from "./api/tasks";
 import {
   COMPLETED_SECTION,
+  TASKS_IN_CALENDAR_URL,
+  completedLabel,
+  dueLabel,
   groupTasks,
   isCompleted,
   isOverdue,
@@ -37,21 +40,30 @@ function taskIcon(task: Task) {
   return { source: Icon.Circle, tintColor: isOverdue(task) ? Color.Red : Color.SecondaryText };
 }
 
-function formatDay(due: Date): string {
-  return due.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+/** Google labels its own links "Related link" when they carry no description. */
+function linksTooltip(links: NonNullable<Task["links"]>): string {
+  return links.map((link) => link.description?.trim() || link.type || "Related link").join("\n");
 }
 
-function accessories(task: Task, showListName: boolean): List.Item.Accessory[] {
+function accessories(task: Task, sectionName: string, showListName: boolean): List.Item.Accessory[] {
   const items: List.Item.Accessory[] = [];
   const due = parseDueDate(task.due);
 
-  // How late a task is, is the thing worth seeing first, so it is spelled out in
-  // red rather than left to the section heading.
-  if (due && isOverdue(task)) {
-    items.push({ text: { value: formatDay(due), color: Color.Red }, tooltip: "Overdue" });
+  // The heading already says Today, Tomorrow and Completed; anywhere else the
+  // date earns its place on the row, in red when the task is late.
+  if (due && sectionName !== "Today" && sectionName !== "Tomorrow" && sectionName !== COMPLETED_SECTION) {
+    items.push({
+      text: { value: dueLabel(due), color: isOverdue(task) ? Color.Red : Color.SecondaryText },
+      tooltip: `Scheduled ${due.toLocaleDateString(undefined, { dateStyle: "full" })}`,
+    });
   }
   if (task.notes?.trim()) {
     items.push({ icon: Icon.Text, tooltip: task.notes.trim() });
+  }
+  // The API exposes no attachments, but a task made from mail or a doc carries
+  // links — the nearest thing to "there is something attached to this".
+  if (task.links?.length) {
+    items.push({ icon: Icon.Link, tooltip: linksTooltip(task.links) });
   }
   if (showListName) {
     items.push({ tag: task.listTitle });
@@ -131,13 +143,7 @@ function Command() {
 
     return (
       <ActionPanel>
-        {/* Opening is the primary action, so ⏎ always opens something: the day
-            the task sits on, or — for a task with no day — the task itself. */}
-        {calendarUrl ? (
-          <Action.OpenInBrowser title="Open in Google Calendar" icon={Icon.Calendar} url={calendarUrl} />
-        ) : (
-          <Action.OpenInBrowser title="Open in Google Tasks" icon={Icon.Link} url={taskWebUrl(task)} />
-        )}
+        <Action.OpenInBrowser title="Open Tasks in Google Calendar" icon={Icon.Calendar} url={TASKS_IN_CALENDAR_URL} />
         <Action
           title={done ? "Mark as Not Done" : "Mark as Done"}
           icon={done ? Icon.Circle : Icon.CheckCircle}
@@ -156,6 +162,20 @@ function Command() {
             icon={Icon.Sidebar}
             shortcut={{ modifiers: ["cmd"], key: "d" }}
             target={<TaskDetail task={task} actions={actionsFor(task, false)} />}
+          />
+        )}
+        <Action.OpenInBrowser
+          title="Open Task in Google Tasks"
+          icon={Icon.Link}
+          url={taskWebUrl(task)}
+          shortcut={Keyboard.Shortcut.Common.Open}
+        />
+        {calendarUrl && (
+          <Action.OpenInBrowser
+            title="Open Day in Google Calendar"
+            icon={Icon.Calendar}
+            url={calendarUrl}
+            shortcut={Keyboard.Shortcut.Common.OpenWith}
           />
         )}
         <ActionPanel.Section>
@@ -218,7 +238,7 @@ function Command() {
               icon={taskIcon(task)}
               title={task.title}
               subtitle={subtitleFor(task, section.name)}
-              accessories={accessories(task, showListName)}
+              accessories={accessories(task, section.name, showListName)}
               actions={actionsFor(task)}
             />
           ))}
@@ -231,15 +251,9 @@ function Command() {
 export default withGoogleTasks(Command);
 
 /**
- * Sections already carry the date for Today and Tomorrow, and an overdue task
- * carries its own in red, so only spell the day out where the heading covers a
- * range — a whole month, or the completed pile.
+ * Dates live on the right of the row now, so the subtitle is left to the one
+ * thing the accessories cannot say: when a done task was actually done.
  */
 function subtitleFor(task: Task, sectionName: string): string | undefined {
-  if (sectionName === "No Date" || sectionName === "Today" || sectionName === "Tomorrow") return undefined;
-  if (isOverdue(task)) return undefined;
-  const due = parseDueDate(task.due);
-  if (!due) return undefined;
-  if (sectionName === COMPLETED_SECTION) return `Was due ${formatDay(due)}`;
-  return formatDay(due);
+  return sectionName === COMPLETED_SECTION ? completedLabel(task) : undefined;
 }
