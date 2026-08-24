@@ -53,7 +53,7 @@ the agenda to a single task list; new tasks then default to that list.
 - **The separate *deadline* cannot be shown.** Google Tasks now keeps a deadline
   alongside the scheduled date — the second chip in its own UI — but the API exposes
   only `due`, "the day that the task should be done, or that the task is visible on
-  the calendar grid". Times are gone the same way: "It isn\'t possible to read or
+  the calendar grid". Times are gone the same way: "It isn't possible to read or
   write the time that a task is scheduled for using the API."
 - **Attachments and stars cannot be shown.** The Tasks API has no `starred` field and
   no attachment list, so a file attached in the Tasks UI is invisible here. Only
