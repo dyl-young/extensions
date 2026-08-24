@@ -12,6 +12,7 @@ import {
   parseDueDate,
   sortTasks,
   taskCalendarUrl,
+  taskWebUrl,
   type Task,
 } from "./schedule";
 
@@ -234,4 +235,9 @@ test("builds a calendar day URL without zero-padding, as Google expects", () => 
 test("has no calendar day to open for an undated task", () => {
   assert.equal(taskCalendarUrl({ due: "2026-08-25T00:00:00.000Z" }) !== undefined, true);
   assert.equal(taskCalendarUrl({}), undefined);
+});
+
+test("always has somewhere to open a task that is not in the calendar", () => {
+  assert.equal(taskWebUrl({ webViewLink: "https://tasks.google.com/task/abc" }), "https://tasks.google.com/task/abc");
+  assert.equal(taskWebUrl({}), "https://tasks.google.com");
 });

@@ -22,6 +22,7 @@ import {
   isOverdue,
   parseDueDate,
   taskCalendarUrl,
+  taskWebUrl,
   type Task,
 } from "./lib/schedule";
 import TaskDetail from "./components/TaskDetail";
@@ -130,9 +131,17 @@ function Command() {
 
     return (
       <ActionPanel>
+        {/* Opening is the primary action, so ⏎ always opens something: the day
+            the task sits on, or — for a task with no day — the task itself. */}
+        {calendarUrl ? (
+          <Action.OpenInBrowser title="Open in Google Calendar" icon={Icon.Calendar} url={calendarUrl} />
+        ) : (
+          <Action.OpenInBrowser title="Open in Google Tasks" icon={Icon.Link} url={taskWebUrl(task)} />
+        )}
         <Action
           title={done ? "Mark as Not Done" : "Mark as Done"}
           icon={done ? Icon.Circle : Icon.CheckCircle}
+          shortcut={{ modifiers: ["cmd"], key: "return" }}
           onAction={() => onToggle(task)}
         />
         <Action.Push
@@ -141,19 +150,11 @@ function Command() {
           shortcut={Keyboard.Shortcut.Common.Edit}
           target={<TaskForm lists={data.lists} task={task} onSaved={revalidate} />}
         />
-        {calendarUrl && (
-          <Action.OpenInBrowser
-            title="Open in Google Calendar"
-            icon={Icon.Calendar}
-            url={calendarUrl}
-            shortcut={Keyboard.Shortcut.Common.Open}
-          />
-        )}
         {showDetails && (
           <Action.Push
             title="Show Details"
             icon={Icon.Sidebar}
-            shortcut={{ modifiers: ["cmd"], key: "i" }}
+            shortcut={{ modifiers: ["cmd"], key: "d" }}
             target={<TaskDetail task={task} actions={actionsFor(task, false)} />}
           />
         )}

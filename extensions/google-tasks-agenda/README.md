@@ -28,9 +28,9 @@ not carry the `tasks` scope.
 
 | Key | Action |
 | --- | --- |
-| `⏎` | Mark as done / not done |
-| `⌘O` | Open the task's day in Google Calendar |
-| `⌘I` | Show details (notes, list, timestamps) |
+| `⏎` | Open the task's day in Google Calendar |
+| `⌘⏎` | Mark as done / not done |
+| `⌘D` | Show details (notes, list, timestamps) |
 | `⌘E` | Edit task (title, date, list, notes) |
 | `⌘N` | New task, scheduled today |
 | `⌘R` | Refresh |
@@ -45,9 +45,10 @@ the agenda to a single task list; new tasks then default to that list.
 - **Tasks have no time of day.** The API stores `due` as a calendar date and ignores
   any time component, so every task is effectively all-day. There is no all-day
   toggle because there is nothing to toggle.
-- **`⌘O` opens the day, not the task.** Google Calendar has no deep link to an
-  individual task, so the action opens the day view the task appears on. Undated
-  tasks appear nowhere in the calendar, so the action is hidden for them.
+- **`⏎` opens the day, not the task.** Google Calendar has no deep link to an
+  individual task, so the action opens the day view the task appears on. An undated
+  task appears on no day — there `⏎` opens the task in Google Tasks instead, so the
+  key always does something.
 - **Completed tasks sink to the bottom.** A task that is done is not overdue, so it
   leaves its day and joins the *Completed* section, most recently ticked off first.
   Only the last 30 days are kept — enough to un-tick a mistake without the list

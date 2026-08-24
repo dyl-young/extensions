@@ -191,3 +191,12 @@ export function taskCalendarUrl(task: Pick<Task, "due">): string | undefined {
   const due = parseDueDate(task.due);
   return due ? calendarDayUrl(due) : undefined;
 }
+
+/**
+ * Where to send someone when the calendar cannot help: the task itself in Google
+ * Tasks. `webViewLink` is the task's own page; without it there is still the app,
+ * which beats an action that does nothing.
+ */
+export function taskWebUrl(task: Pick<Task, "webViewLink">): string {
+  return task.webViewLink ?? "https://tasks.google.com";
+}
