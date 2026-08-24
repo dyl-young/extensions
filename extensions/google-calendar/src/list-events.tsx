@@ -4,6 +4,7 @@ import { calendar_v3 } from "@googleapis/calendar";
 import { formatRecurrence } from "./lib/utils";
 import { truncate } from "./lib/text";
 import { getGuests } from "./lib/attendees";
+import { withoutTasks } from "./lib/tasks";
 import { hideEvent, isEventHidden, unhideEvent, visibleEvents, type HiddenEvents } from "./lib/hidden-events";
 import { getMeetingUrl, getMeetingProvider, isMeetingUrlOnly } from "./lib/meeting-url";
 import { mergeConferenceBranding, type ConferenceBranding } from "./lib/conference-branding";
@@ -171,7 +172,10 @@ function Command(props: LaunchProps) {
   }, [calendars, selectedCalendarId]);
 
   const listedEvents = useMemo(() => {
-    const all = data ?? [];
+    // Only non-repeating tasks reach events.list, so the ones that show up are an
+    // incomplete subset of your real task list. "Show Hidden Events" does not bring
+    // them back — they are noise, not something deliberately hidden.
+    const all = withoutTasks(data ?? []);
     return showingHidden ? all : visibleEvents(all, hiddenEvents);
   }, [data, hiddenEvents, showingHidden]);
 
