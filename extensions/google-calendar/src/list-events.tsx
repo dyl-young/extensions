@@ -2,7 +2,7 @@ import { Color, getPreferenceValues, Icon, LaunchProps, List } from "@raycast/ap
 import { useEvents, withGoogleAPIs } from "./lib/google";
 import { calendar_v3 } from "@googleapis/calendar";
 import { formatRecurrence } from "./lib/utils";
-import { getMeetingUrl, getMeetingProvider } from "./lib/meeting-url";
+import { getMeetingUrl, getMeetingProvider, isMeetingUrlOnly } from "./lib/meeting-url";
 import { mergeConferenceBranding, type ConferenceBranding } from "./lib/conference-branding";
 import useCalendars from "./hooks/useCalendars";
 import { useState, useMemo, useEffect } from "react";
@@ -13,7 +13,9 @@ import CalendarSelector from "./components/CalendarSelector";
 function getAccessories(event: calendar_v3.Schema$Event, showLocation: boolean, branding: ConferenceBranding) {
   const accessories = new Array<List.Item.Accessory>();
 
-  if (showLocation && event.location) {
+  // A location that is only a join link duplicates the meeting badge and, being
+  // long, crowds the other accessories out of the row.
+  if (showLocation && event.location && !isMeetingUrlOnly(event.location)) {
     accessories.push({
       text: event.location,
       icon: Icon.Pin,

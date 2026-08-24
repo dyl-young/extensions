@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { getMeetingUrl } from "./meeting-url";
+import { getMeetingUrl, isMeetingUrlOnly } from "./meeting-url";
 
 const ZOOM = "https://impact.zoom.us/j/99694872637?pwd=kDU4lmKUId7DVwBpeNZtcXm9fG6WYP.1";
 
@@ -60,4 +60,17 @@ test("prefers location over description when both carry a link", () => {
     getMeetingUrl({ location: `${ZOOM}&jst=3`, description: "https://impact.zoom.us/j/000?pwd=other" }),
     `${ZOOM}&jst=3`,
   );
+});
+
+test("treats a bare join link as a location worth hiding", () => {
+  assert.equal(isMeetingUrlOnly(`${ZOOM}&jst=3`), true);
+  assert.equal(isMeetingUrlOnly(`  ${ZOOM}  `), true);
+});
+
+test("keeps a location that carries real detail alongside a link", () => {
+  assert.equal(isMeetingUrlOnly(`Room B, ${ZOOM}`), false);
+  assert.equal(isMeetingUrlOnly("Cape Town-2nd FL-St James Beach (6) [Zoom Room]"), false);
+  assert.equal(isMeetingUrlOnly("Cape Town Office"), false);
+  assert.equal(isMeetingUrlOnly(undefined), false);
+  assert.equal(isMeetingUrlOnly(""), false);
 });

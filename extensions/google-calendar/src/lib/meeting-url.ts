@@ -108,3 +108,17 @@ export function getMeetingProvider(url?: string | null): string | undefined {
   }
   return PROVIDER_HOSTS.find(([, pattern]) => pattern.test(host))?.[0];
 }
+
+/**
+ * True when a location field carries nothing but a meeting link.
+ *
+ * The Zoom browser extension writes the bare join URL into `location`, which as
+ * a list accessory is both redundant with the meeting badge and long enough to
+ * push other accessories out of the row. A location that merely *contains* a
+ * link alongside real detail ("Room B, https://…") is still worth showing.
+ */
+export function isMeetingUrlOnly(value?: string | null): boolean {
+  if (!value) return false;
+  const trimmed = value.trim();
+  return trimmed === findMeetingUrlInText(trimmed);
+}
