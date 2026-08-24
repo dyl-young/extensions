@@ -34,3 +34,30 @@ test("returns undefined when there is no conferencing information", () => {
   assert.equal(getMeetingUrl({}), undefined);
   assert.equal(getMeetingUrl({ conferenceData: null }), undefined);
 });
+
+test("recovers a Zoom link pasted into location, query string intact", () => {
+  assert.equal(getMeetingUrl({ location: `${ZOOM}&jst=3` }), `${ZOOM}&jst=3`);
+});
+
+test("recovers a link from the HTML description without trailing markup", () => {
+  assert.equal(getMeetingUrl({ description: `<p>Join Zoom Meeting<br>${ZOOM}<br><br>Meeting ID: 996</p>` }), ZOOM);
+});
+
+test("decodes &amp; in the description query string", () => {
+  assert.equal(getMeetingUrl({ description: `<p>${ZOOM}&amp;jst=3<br></p>` }), `${ZOOM}&jst=3`);
+});
+
+test("ignores a physical room whose name merely mentions Zoom", () => {
+  assert.equal(getMeetingUrl({ location: "Cape Town-2nd FL-St James Beach (6) [Zoom Room]" }), undefined);
+});
+
+test("returns undefined for an event with no meeting anywhere", () => {
+  assert.equal(getMeetingUrl({ location: "Cape Town Office", description: "Bring coffee" }), undefined);
+});
+
+test("prefers location over description when both carry a link", () => {
+  assert.equal(
+    getMeetingUrl({ location: `${ZOOM}&jst=3`, description: "https://impact.zoom.us/j/000?pwd=other" }),
+    `${ZOOM}&jst=3`,
+  );
+});

@@ -2,6 +2,7 @@ import { Color, getPreferenceValues, Icon, LaunchProps, List } from "@raycast/ap
 import { useEvents, withGoogleAPIs } from "./lib/google";
 import { calendar_v3 } from "@googleapis/calendar";
 import { formatRecurrence } from "./lib/utils";
+import { getMeetingUrl } from "./lib/meeting-url";
 import useCalendars from "./hooks/useCalendars";
 import { useState, useMemo } from "react";
 import EventActions from "./components/EventActions";
@@ -26,10 +27,11 @@ function getAccessories(event: calendar_v3.Schema$Event, showLocation: boolean) 
     accessories.push(accessory);
   }
 
-  if (event.conferenceData) {
+  if (getMeetingUrl(event)) {
+    const solution = event.conferenceData?.conferenceSolution;
     accessories.push({
-      icon: event.conferenceData.conferenceSolution?.iconUri ?? Icon.Video,
-      tooltip: `Conference: ${event.conferenceData.conferenceSolution?.name}`,
+      icon: solution?.iconUri ?? Icon.Video,
+      tooltip: solution?.name ? `Conference: ${solution.name}` : "Meeting link available",
     });
   }
 
