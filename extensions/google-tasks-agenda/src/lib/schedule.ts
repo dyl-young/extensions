@@ -88,12 +88,6 @@ export function completionDate(task: Pick<Task, "completed" | "updated">): Date 
 }
 
 /**
- * A done task is only worth showing for about a week — long enough to un-tick a
- * mistake or see what the week held, short enough that the section stays small.
- * One that cannot be dated at all is kept — better a stale row than a task that
- * silently vanishes.
- */
-/**
  * The oldest completion still worth fetching — the same cutoff the list applies,
  * so the API can drop the rest before it ever reaches us.
  */
@@ -101,6 +95,12 @@ export function completedSince(now = new Date()): Date {
   return new Date(startOfDay(now).getTime() - COMPLETED_WINDOW_DAYS * 24 * 60 * 60 * 1000);
 }
 
+/**
+ * A done task is only worth showing for about a week — long enough to un-tick a
+ * mistake or see what the week held, short enough that the list stays small. One
+ * that cannot be dated at all is kept — better a stale row than a task that
+ * silently vanishes.
+ */
 export function isRecentlyCompleted(task: Pick<Task, "completed" | "updated">, now = new Date()): boolean {
   const completed = completionDate(task);
   if (!completed) return true;
@@ -148,28 +148,37 @@ function comparePosition(a?: string, b?: string): number {
 }
 
 /**
- * Chronological, undated last. Within a single day the manual order from the
- * Google Tasks UI is kept — that arrangement is deliberate, and reproducing it
- * here means the two views agree. Across lists there is no shared order to
- * honour, so the user's own ordering of their lists decides.
+ * The manual order from the Google Tasks UI, which is what the user actually
+ * arranged. Across lists there is no shared order to honour — positions are only
+ * comparable between siblings — so the user's own ordering of their lists
+ * decides, and the date is left to settle whatever Google gave no position.
  */
 export function sortTasks(tasks: Task[]): Task[] {
   return [...tasks].sort((a, b) => {
-    const dueA = parseDueDate(a.due);
-    const dueB = parseDueDate(b.due);
-
-    if (dueA && dueB && dueA.getTime() !== dueB.getTime()) return dueA.getTime() - dueB.getTime();
-    if (dueA && !dueB) return -1;
-    if (!dueA && dueB) return 1;
-
     if (a.listId !== b.listId) {
       const byList = (a.listOrder ?? 0) - (b.listOrder ?? 0);
       return byList !== 0 ? byList : a.listTitle.localeCompare(b.listTitle);
     }
 
     const byPosition = comparePosition(a.position, b.position);
-    return byPosition !== 0 ? byPosition : a.title.localeCompare(b.title);
+    if (byPosition !== 0) return byPosition;
+
+    const dueA = parseDueDate(a.due);
+    const dueB = parseDueDate(b.due);
+    if (dueA && dueB && dueA.getTime() !== dueB.getTime()) return dueA.getTime() - dueB.getTime();
+    if (dueA && !dueB) return -1;
+    if (!dueA && dueB) return 1;
+
+    return a.title.localeCompare(b.title);
   });
+}
+
+/** A section sits where its earliest task does; an undated one sits last. */
+function earliestDue(section: TaskSection): number {
+  return section.tasks.reduce((earliest, task) => {
+    const due = parseDueDate(task.due);
+    return due ? Math.min(earliest, due.getTime()) : earliest;
+  }, Infinity);
 }
 
 /** What the view is currently choosing not to look at. */
@@ -190,9 +199,9 @@ export function applyFilters(tasks: Task[], filters: Filters, now = new Date()):
 }
 
 /**
- * Groups tasks into sections. Because the input is sorted chronologically, first
- * appearance already puts the sections in the right order — Overdue first, No
- * Date last — with no separate section-ordering pass to keep in sync.
+ * Groups tasks into sections. The manual order arranges tasks inside a section;
+ * it does not get to decide which section comes first, so the sections are put
+ * back in date order afterwards — Overdue first, No Date last.
  *
  * Ticking a task off does not move it: it keeps the place its date and its
  * manual order earned it, so the list a moment after checking something looks
@@ -215,7 +224,7 @@ export function groupTasks(tasks: Task[], now = new Date()): TaskSection[] {
     section.tasks.push(task);
   }
 
-  return sections;
+  return sections.sort((a, b) => earliestDue(a) - earliestDue(b));
 }
 
 /**

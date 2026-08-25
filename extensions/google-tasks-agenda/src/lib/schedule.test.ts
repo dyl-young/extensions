@@ -202,6 +202,38 @@ test("keeps multiple tasks of the same day in one section", () => {
   );
 });
 
+test("arranges a multi-day section by hand, not by date", () => {
+  // September holds two days; the manual order decides which comes first.
+  const sections = groupTasks(
+    [
+      task({ id: "later", title: "later", due: "2026-09-02T00:00:00.000Z", position: "0001" }),
+      task({ id: "sooner", title: "sooner", due: "2026-09-01T00:00:00.000Z", position: "0002" }),
+    ],
+    NOW,
+  );
+  assert.deepEqual(
+    sections[0].tasks.map((t) => t.id),
+    ["later", "sooner"],
+  );
+});
+
+test("keeps the sections themselves in date order", () => {
+  // Arranging tasks by hand must not let a later day float above an earlier one.
+  const sections = groupTasks(
+    [
+      task({ id: "sept", title: "sept", due: "2026-09-10T00:00:00.000Z", position: "0001" }),
+      task({ id: "none", title: "none", position: "0002" }),
+      task({ id: "today", title: "today", due: "2026-08-24T00:00:00.000Z", position: "0003" }),
+      task({ id: "late", title: "late", due: "2026-08-01T00:00:00.000Z", position: "0004" }),
+    ],
+    NOW,
+  );
+  assert.deepEqual(
+    sections.map((section) => section.name),
+    ["Overdue", "Today", "September", "No Date"],
+  );
+});
+
 test("groups an empty list into no sections", () => {
   assert.deepEqual(groupTasks([], NOW), []);
 });

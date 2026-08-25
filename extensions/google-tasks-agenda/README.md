@@ -39,8 +39,9 @@ not carry the `tasks` scope.
 | `⌃X` | Delete task (confirms first) |
 
 Tasks are grouped **Overdue → Today → Tomorrow → Rest of month → later months → No
-Date**, chronological throughout. Within a day, tasks keep the manual order you
-dragged them into in Google Tasks. The dropdown in the search bar narrows
+Date**. The sections run in date order; inside a section, tasks keep the manual
+order you dragged them into in Google Tasks, so a month's worth reads the way you
+arranged it rather than by date. The dropdown in the search bar narrows
 the agenda to a single task list; new tasks then default to that list.
 
 ## Notes
