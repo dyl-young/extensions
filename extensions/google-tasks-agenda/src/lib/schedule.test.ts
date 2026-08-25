@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  applyFilters,
   completedLabel,
   completedSince,
   completionDate,
@@ -294,6 +295,32 @@ test("names whatever hangs off a task", () => {
   assert.deepEqual(relatedTo({ assignmentInfo: { surfaceType: "DOCUMENT" } }), ["Assigned from a document"]);
   assert.deepEqual(relatedTo({ assignmentInfo: { surfaceType: "SPACE" } }), ["Assigned from a Chat space"]);
   assert.deepEqual(relatedTo({ assignmentInfo: { linkToTask: "https://docs.google.com/x" } }), ["Assigned task"]);
+});
+
+test("hides what the view is not looking at", () => {
+  const tasks = [
+    task({ id: "late", title: "late", due: "2026-08-01T00:00:00.000Z" }),
+    task({ id: "today", title: "today", due: "2026-08-24T00:00:00.000Z" }),
+    task({ id: "done", title: "done", status: "completed", completed: "2026-08-23T09:00:00.000Z" }),
+  ];
+  const ids = (filters: Parameters<typeof applyFilters>[1]) => applyFilters(tasks, filters, NOW).map((t) => t.id);
+
+  assert.deepEqual(ids({}), ["late", "today", "done"], "no filter hides nothing");
+  assert.deepEqual(ids({ hideOverdue: true }), ["today", "done"]);
+  assert.deepEqual(ids({ hideCompleted: true }), ["late", "today"]);
+  assert.deepEqual(ids({ hideOverdue: true, hideCompleted: true }), ["today"]);
+});
+
+test("hiding overdue tasks leaves a done one that was late", () => {
+  // Done is not overdue, so the overdue filter has no claim on it.
+  const done = task({
+    id: "done",
+    title: "done",
+    status: "completed",
+    due: "2026-08-01T00:00:00.000Z",
+    completed: "2026-08-23T09:00:00.000Z",
+  });
+  assert.deepEqual(applyFilters([done], { hideOverdue: true }, NOW), [done]);
 });
 
 test("recognises completed tasks", () => {

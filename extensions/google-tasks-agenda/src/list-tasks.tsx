@@ -1,21 +1,10 @@
-import {
-  Action,
-  ActionPanel,
-  Alert,
-  Color,
-  Icon,
-  Keyboard,
-  List,
-  Toast,
-  confirmAlert,
-  getPreferenceValues,
-  showToast,
-} from "@raycast/api";
-import { showFailureToast, useCachedPromise } from "@raycast/utils";
+import { Action, ActionPanel, Alert, Color, Icon, Keyboard, List, Toast, confirmAlert, showToast } from "@raycast/api";
+import { showFailureToast, useCachedPromise, useLocalStorage } from "@raycast/utils";
 import { useState } from "react";
 import { withGoogleTasks } from "./api/oauth";
 import { deleteTask, fetchAgenda, toggleTask, type TaskList } from "./api/tasks";
 import {
+  applyFilters,
   completedLabel,
   dueLabel,
   groupTasks,
@@ -31,6 +20,9 @@ import TaskForm from "./components/TaskForm";
 import TaskListDropdown, { ALL_LISTS } from "./components/TaskListDropdown";
 
 const EMPTY = { lists: [] as TaskList[], tasks: [] as Task[] };
+
+const HIDE_OVERDUE = "hide-overdue";
+const HIDE_COMPLETED = "hide-completed";
 
 function taskIcon(task: Task) {
   if (isCompleted(task)) return { source: Icon.Checkmark, tintColor: Color.Green };
@@ -73,19 +65,30 @@ function accessories(task: Task, sectionName: string, showListName: boolean): Li
 }
 
 function Command() {
-  const { showCompleted } = getPreferenceValues<Preferences.ListTasks>();
   const [listId, setListId] = useState<string>(ALL_LISTS);
+  // Hiding is remembered between runs: it is a way of working, not a one-off.
+  const {
+    value: hideOverdue,
+    setValue: setHideOverdue,
+    isLoading: loadingOverdue,
+  } = useLocalStorage(HIDE_OVERDUE, false);
+  const {
+    value: hideCompleted,
+    setValue: setHideCompleted,
+    isLoading: loadingCompleted,
+  } = useLocalStorage(HIDE_COMPLETED, false);
 
   const { data, isLoading, revalidate, mutate } = useCachedPromise(
     // withGoogleTasks guarantees a token before this renders, so there is no
-    // authorize() call to make here.
+    // authorize() call to make here. Hidden completions are not fetched at all —
+    // the cheapest request is the one that is never made.
     (withCompleted: boolean) => fetchAgenda(withCompleted),
-    [showCompleted],
+    [!hideCompleted],
     { initialData: EMPTY, failureToastOptions: { title: "Could not load tasks" } },
   );
 
-  const visible = listId === ALL_LISTS ? data.tasks : data.tasks.filter((task) => task.listId === listId);
-  const sections = groupTasks(visible);
+  const ofList = listId === ALL_LISTS ? data.tasks : data.tasks.filter((task) => task.listId === listId);
+  const sections = groupTasks(applyFilters(ofList, { hideOverdue, hideCompleted }));
   // The list name only informs when the view is actually mixing lists.
   const showListName = listId === ALL_LISTS && data.lists.length > 1;
   // A filtered view is a statement of intent: new tasks belong in that list.
@@ -166,6 +169,20 @@ function Command() {
             target={<TaskDetail task={task} actions={actionsFor(task, false)} />}
           />
         )}
+        <ActionPanel.Section title="View">
+          <Action
+            title={hideOverdue ? "Show Overdue Tasks" : "Hide Overdue Tasks"}
+            icon={hideOverdue ? Icon.Eye : Icon.EyeDisabled}
+            shortcut={{ modifiers: ["cmd", "shift"], key: "l" }}
+            onAction={() => setHideOverdue(!hideOverdue)}
+          />
+          <Action
+            title={hideCompleted ? "Show Completed Tasks" : "Hide Completed Tasks"}
+            icon={hideCompleted ? Icon.Eye : Icon.EyeDisabled}
+            shortcut={{ modifiers: ["cmd", "shift"], key: "k" }}
+            onAction={() => setHideCompleted(!hideCompleted)}
+          />
+        </ActionPanel.Section>
         <ActionPanel.Section>
           <Action.Push
             title="New Task"
@@ -200,7 +217,7 @@ function Command() {
 
   return (
     <List
-      isLoading={isLoading}
+      isLoading={isLoading || loadingOverdue || loadingCompleted}
       searchBarPlaceholder="Search tasks"
       searchBarAccessory={<TaskListDropdown lists={data.lists} onChange={setListId} />}
     >

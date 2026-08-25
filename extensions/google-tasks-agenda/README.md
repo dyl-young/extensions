@@ -33,6 +33,8 @@ not carry the `tasks` scope.
 | `⌘D` | Show details (notes, list, timestamps) |
 | `⌘E` | Edit task (title, date, list, notes) |
 | `⌘N` | New task, scheduled today |
+| `⌘⇧L` | Hide / show overdue tasks |
+| `⌘⇧K` | Hide / show completed tasks |
 | `⌘R` | Refresh |
 | `⌃X` | Delete task (confirms first) |
 
@@ -61,7 +63,11 @@ the agenda to a single task list; new tasks then default to that list.
 - **Ticking a task off does not move it.** A checked task keeps its place among the
   unchecked ones, marked with a green check and the day it was done, so the list
   looks the same either side of pressing `⌘⏎`. It drops out once it is more than a
-  week old, or immediately if you turn off the *Show completed tasks* preference.
+  week old, or immediately with `⌘⇧K`.
+- **Hiding is remembered between runs.** `⌘⇧L` and `⌘⇧K` persist to local storage, so
+  a list you narrowed stays narrowed. Hiding completions also stops fetching them.
+  Hiding overdue tasks never hides a done one — a completed task is not overdue,
+  however old its date.
 - **Editing happens in a form.** Raycast's detail view is read-only, so `⌘E` opens
   the same form used to create a task, pre-filled. Clearing the date unschedules
   the task; changing the list moves it there.

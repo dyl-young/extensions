@@ -172,6 +172,23 @@ export function sortTasks(tasks: Task[]): Task[] {
   });
 }
 
+/** What the view is currently choosing not to look at. */
+export type Filters = { hideOverdue?: boolean; hideCompleted?: boolean };
+
+/**
+ * Hiding is a view concern, not a grouping one, so it happens before grouping
+ * and leaves the sections to fall out of whatever survives. Note that hiding
+ * overdue tasks never hides a done one: a completed task is not overdue,
+ * however old its date.
+ */
+export function applyFilters(tasks: Task[], filters: Filters, now = new Date()): Task[] {
+  return tasks.filter((task) => {
+    if (filters.hideCompleted && isCompleted(task)) return false;
+    if (filters.hideOverdue && isOverdue(task, now)) return false;
+    return true;
+  });
+}
+
 /**
  * Groups tasks into sections. Because the input is sorted chronologically, first
  * appearance already puts the sections in the right order — Overdue first, No

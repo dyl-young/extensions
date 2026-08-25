@@ -26,15 +26,6 @@
       "title": "OAuth Client ID",
       "description": "Your Google OAuth client ID. Create one at https://console.developers.google.com/apis/credentials with application type \"iOS\" and bundle ID com.raycast, and enable the Google Tasks API.",
       "placeholder": "000000000000-xxxxxxxx.apps.googleusercontent.com"
-    },
-    {
-      "name": "showCompleted",
-      "type": "checkbox",
-      "required": false,
-      "default": true,
-      "title": "Display",
-      "label": "Show completed tasks",
-      "description": "Keep tasks ticked off in the last week visible, in place, so they can be un-ticked"
     }
   ],
   "dependencies": {
