@@ -107,11 +107,20 @@ export function isRecentlyCompleted(task: Pick<Task, "completed" | "updated">, n
   return daysBetween(completed, now) <= COMPLETED_WINDOW_DAYS;
 }
 
-/** Done is done: a completed task is never late, however old its due date. */
-export function isOverdue(task: Pick<Task, "status" | "due">, now = new Date()): boolean {
-  if (isCompleted(task)) return false;
+/** Simply that the day has passed, whether or not the task was done. */
+export function isPastDue(task: Pick<Task, "due">, now = new Date()): boolean {
   const due = parseDueDate(task.due);
   return due !== undefined && daysBetween(now, due) < 0;
+}
+
+/**
+ * Done is done: a completed task is never late, however old its due date. This
+ * is the one that decides whether a row reads as a problem — hiding uses
+ * isPastDue instead, because a checked task from last week is still last week's
+ * business.
+ */
+export function isOverdue(task: Pick<Task, "status" | "due">, now = new Date()): boolean {
+  return !isCompleted(task) && isPastDue(task, now);
 }
 
 /**
@@ -186,14 +195,14 @@ export type Filters = { hideOverdue?: boolean; hideCompleted?: boolean };
 
 /**
  * Hiding is a view concern, not a grouping one, so it happens before grouping
- * and leaves the sections to fall out of whatever survives. Note that hiding
- * overdue tasks never hides a done one: a completed task is not overdue,
- * however old its date.
+ * and leaves the sections to fall out of whatever survives. Hiding overdue tasks
+ * clears the whole of the past — checked or not — because what is being asked
+ * for is a list that starts today.
  */
 export function applyFilters(tasks: Task[], filters: Filters, now = new Date()): Task[] {
   return tasks.filter((task) => {
     if (filters.hideCompleted && isCompleted(task)) return false;
-    if (filters.hideOverdue && isOverdue(task, now)) return false;
+    if (filters.hideOverdue && isPastDue(task, now)) return false;
     return true;
   });
 }

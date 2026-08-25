@@ -67,8 +67,9 @@ the agenda to a single task list; new tasks then default to that list.
   week old, or immediately with `⌘⇧K`.
 - **Hiding is remembered between runs.** `⌘⇧L` and `⌘⇧K` persist to local storage, so
   a list you narrowed stays narrowed. Hiding completions also stops fetching them.
-  Hiding overdue tasks never hides a done one — a completed task is not overdue,
-  however old its date.
+  Hiding overdue tasks clears the whole of the past, checked rows included — what
+  is left starts today. A completed task with no date has no past to be in, so it
+  stays.
 - **Editing happens in a form.** Raycast's detail view is read-only, so `⌘E` opens
   the same form used to create a task, pre-filled. Clearing the date unschedules
   the task; changing the list moves it there.

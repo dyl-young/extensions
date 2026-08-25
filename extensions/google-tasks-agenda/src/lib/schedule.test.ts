@@ -11,6 +11,7 @@ import {
   groupTasks,
   isCompleted,
   isOverdue,
+  isPastDue,
   isRecentlyCompleted,
   parseDueDate,
   relatedTo,
@@ -338,21 +339,27 @@ test("hides what the view is not looking at", () => {
   const ids = (filters: Parameters<typeof applyFilters>[1]) => applyFilters(tasks, filters, NOW).map((t) => t.id);
 
   assert.deepEqual(ids({}), ["late", "today", "done"], "no filter hides nothing");
-  assert.deepEqual(ids({ hideOverdue: true }), ["today", "done"]);
+  assert.deepEqual(ids({ hideOverdue: true }), ["today", "done"], "an undated completion has no past to be in");
   assert.deepEqual(ids({ hideCompleted: true }), ["late", "today"]);
   assert.deepEqual(ids({ hideOverdue: true, hideCompleted: true }), ["today"]);
 });
 
-test("hiding overdue tasks leaves a done one that was late", () => {
-  // Done is not overdue, so the overdue filter has no claim on it.
-  const done = task({
-    id: "done",
-    title: "done",
+test("hiding overdue tasks clears the past, checked or not", () => {
+  const late = { due: "2026-08-01T00:00:00.000Z" };
+  const done = task({ id: "done", title: "done", status: "completed", completed: "2026-08-23T09:00:00.000Z", ...late });
+  const undatedDone = task({
+    id: "undated",
+    title: "undated",
     status: "completed",
-    due: "2026-08-01T00:00:00.000Z",
     completed: "2026-08-23T09:00:00.000Z",
   });
-  assert.deepEqual(applyFilters([done], { hideOverdue: true }, NOW), [done]);
+
+  assert.deepEqual(applyFilters([done], { hideOverdue: true }, NOW), [], "a checked task from last week is still past");
+  // Being done is not itself a date, so an undated one has no past to be in.
+  assert.deepEqual(applyFilters([undatedDone], { hideOverdue: true }, NOW), [undatedDone]);
+  // The row styling keeps the older meaning: done is not late, so it is not red.
+  assert.equal(isOverdue(done, NOW), false);
+  assert.equal(isPastDue(done, NOW), true);
 });
 
 test("recognises completed tasks", () => {
