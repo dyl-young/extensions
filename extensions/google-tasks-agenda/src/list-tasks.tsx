@@ -78,17 +78,32 @@ function Command() {
     isLoading: loadingCompleted,
   } = useLocalStorage(HIDE_COMPLETED, false);
 
-  const { data, isLoading, revalidate, mutate } = useCachedPromise(
+  // Until the stored preferences arrive, both flags read as false. Rendering on
+  // that assumption shows the very rows the user asked to hide, then yanks them
+  // away a frame later — so nothing is fetched or drawn until they land.
+  const loadingPreferences = loadingOverdue || loadingCompleted;
+
+  const {
+    data,
+    isLoading: loadingTasks,
+    revalidate,
+    mutate,
+  } = useCachedPromise(
     // withGoogleTasks guarantees a token before this renders, so there is no
     // authorize() call to make here. Hidden completions are not fetched at all —
     // the cheapest request is the one that is never made.
     (withCompleted: boolean) => fetchAgenda(withCompleted),
     [!hideCompleted],
-    { initialData: EMPTY, failureToastOptions: { title: "Could not load tasks" } },
+    {
+      execute: !loadingPreferences,
+      initialData: EMPTY,
+      failureToastOptions: { title: "Could not load tasks" },
+    },
   );
 
+  const isLoading = loadingTasks || loadingPreferences;
   const ofList = listId === ALL_LISTS ? data.tasks : data.tasks.filter((task) => task.listId === listId);
-  const sections = groupTasks(applyFilters(ofList, { hideOverdue, hideCompleted }));
+  const sections = loadingPreferences ? [] : groupTasks(applyFilters(ofList, { hideOverdue, hideCompleted }));
   // The list name only informs when the view is actually mixing lists.
   const showListName = listId === ALL_LISTS && data.lists.length > 1;
   // A filtered view is a statement of intent: new tasks belong in that list.
@@ -217,7 +232,7 @@ function Command() {
 
   return (
     <List
-      isLoading={isLoading || loadingOverdue || loadingCompleted}
+      isLoading={isLoading}
       searchBarPlaceholder="Search tasks"
       searchBarAccessory={<TaskListDropdown lists={data.lists} onChange={setListId} />}
     >
