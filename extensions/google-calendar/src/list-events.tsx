@@ -7,7 +7,7 @@ import { getGuests } from "./lib/attendees";
 import { withoutTasks } from "./lib/tasks";
 import { isAllDayEvent } from "./lib/events";
 import { hideEvent, isEventHidden, unhideEvent, visibleEvents, type HiddenEvents } from "./lib/hidden-events";
-import { getMeetingUrl, getMeetingProvider, isMeetingUrlOnly } from "./lib/meeting-url";
+import { getDisplayLocation, getMeetingUrl, getMeetingProvider } from "./lib/meeting-url";
 import { mergeConferenceBranding, type ConferenceBranding } from "./lib/conference-branding";
 import useCalendars from "./hooks/useCalendars";
 import { useState, useMemo, useEffect } from "react";
@@ -28,13 +28,14 @@ function getAccessories(
     accessories.push({ icon: Icon.EyeDisabled, tooltip: "Hidden — press ⌘⇧H to unhide" });
   }
 
-  // A location that is only a join link duplicates the meeting badge and, being
-  // long, crowds the other accessories out of the row.
-  if (showLocation && event.location && !isMeetingUrlOnly(event.location)) {
+  // Conferencing add-ons can store both the join link and room name in this
+  // comma-separated field. The link duplicates the meeting badge.
+  const displayLocation = getDisplayLocation(event.location);
+  if (showLocation && displayLocation) {
     accessories.push({
-      text: truncate(event.location),
+      text: truncate(displayLocation),
       icon: Icon.Pin,
-      tooltip: `Location: ${event.location}`,
+      tooltip: `Location: ${displayLocation}`,
     });
   }
 

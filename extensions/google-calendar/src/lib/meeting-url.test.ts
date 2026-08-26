@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { getMeetingUrl, isMeetingUrlOnly } from "./meeting-url";
+import { getDisplayLocation, getMeetingUrl, isMeetingUrlOnly } from "./meeting-url";
 
 const ZOOM = "https://impact.zoom.us/j/99694872637?pwd=kDU4lmKUId7DVwBpeNZtcXm9fG6WYP.1";
 
@@ -73,4 +73,29 @@ test("keeps a location that carries real detail alongside a link", () => {
   assert.equal(isMeetingUrlOnly("Cape Town Office"), false);
   assert.equal(isMeetingUrlOnly(undefined), false);
   assert.equal(isMeetingUrlOnly(""), false);
+});
+
+test("displays only the room from a comma-separated location containing a meeting link", () => {
+  const room = "Cape Town-2nd FL-Clifton Beach (7) [Zoom Room]";
+  assert.equal(getDisplayLocation(`${ZOOM}&jst=3, ${room}`), room);
+  assert.equal(getDisplayLocation(`${room}, ${ZOOM}&jst=3`), room);
+});
+
+test("hides a location containing only a meeting link", () => {
+  assert.equal(getDisplayLocation(ZOOM), undefined);
+});
+
+test("preserves physical comma-separated locations", () => {
+  assert.equal(getDisplayLocation("Building A, Room 2"), "Building A, Room 2");
+});
+
+test("hides a location that is only a generic conferencing label", () => {
+  assert.equal(getDisplayLocation("Google Meet"), undefined);
+  assert.equal(getDisplayLocation("  google meet  "), undefined);
+  assert.equal(getDisplayLocation("Zoom Meeting"), undefined);
+});
+
+test("strips a generic label from a comma-separated location", () => {
+  const room = "Cape Town-2nd FL-Table Mountain (4) [Zoom Room]";
+  assert.equal(getDisplayLocation(`Google Meet, ${room}`), room);
 });

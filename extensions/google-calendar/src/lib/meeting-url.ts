@@ -122,3 +122,31 @@ export function isMeetingUrlOnly(value?: string | null): boolean {
   const trimmed = value.trim();
   return trimmed === findMeetingUrlInText(trimmed);
 }
+
+/** Provider names Google Calendar writes into `location` that duplicate the meeting badge. */
+const GENERIC_MEETING_LABELS = new Set([
+  "google meet",
+  "zoom",
+  "zoom meeting",
+  "microsoft teams",
+  "microsoft teams meeting",
+  "webex",
+  "webex meeting",
+]);
+
+function isGenericMeetingLabel(value: string): boolean {
+  return GENERIC_MEETING_LABELS.has(value.trim().toLowerCase());
+}
+
+/**
+ * Removes standalone meeting links from a comma-separated Calendar location.
+ * Conferencing add-ons commonly store "https://…, Room Name" in this field.
+ */
+export function getDisplayLocation(value?: string | null): string | undefined {
+  if (!value) return undefined;
+  const locations = value
+    .split(",")
+    .map((location) => location.trim())
+    .filter((location) => location && !isMeetingUrlOnly(location) && !isGenericMeetingLabel(location));
+  return locations.length ? locations.join(", ") : undefined;
+}
