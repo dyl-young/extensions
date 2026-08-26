@@ -27,7 +27,7 @@ const HIDE_COMPLETED = "hide-completed";
 function taskIcon(task: Task) {
   if (isCompleted(task)) return { source: Icon.Checkmark, tintColor: Color.Green };
   // Overdue reads as red throughout — icon and date alike.
-  return { source: Icon.Circle, tintColor: isOverdue(task) ? Color.Red : Color.SecondaryText };
+  return { source: Icon.Circle, tintColor: isOverdue(task) ? Color.Red : Color.Orange };
 }
 
 function formatDay(due: Date): string {
