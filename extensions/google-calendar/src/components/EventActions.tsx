@@ -130,6 +130,14 @@ const EventActions = ({
               // Find current user's response status
               const currentStatus = event.attendees?.find((attendee) => attendee.self)?.responseStatus;
               const isCurrentStatus = status === currentStatus;
+              const statusColor =
+                isCurrentStatus && status === "accepted"
+                  ? Color.Green
+                  : isCurrentStatus && status === "tentative"
+                  ? Color.Yellow
+                  : isCurrentStatus && status === "declined"
+                  ? Color.Red
+                  : undefined;
 
               return (
                 <Action
@@ -137,7 +145,7 @@ const EventActions = ({
                   title={titles[status as keyof typeof titles]}
                   icon={{
                     source: icon[status as keyof typeof icon],
-                    tintColor: isCurrentStatus ? Color.Green : Color.PrimaryText,
+                    tintColor: statusColor,
                   }}
                   onAction={async () => {
                     const calendarClient = getCalendarClient();
