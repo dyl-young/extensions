@@ -1,0 +1,55 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "google-tasks-agenda",
+  "title": "Google Tasks Agenda",
+  "description": "See every Google Task in date order and tick them off without leaving Raycast.",
+  "icon": "google-tasks.png",
+  "author": "dylan_young",
+  "platforms": ["macOS"],
+  "categories": ["Productivity"],
+  "keywords": ["tasks", "gtask", "agenda", "todo"],
+  "license": "MIT",
+  "commands": [
+    {
+      "name": "list-tasks",
+      "title": "List Tasks",
+      "subtitle": "Google Tasks",
+      "description": "View every task from every list in date order",
+      "mode": "view"
+    }
+  ],
+  "preferences": [
+    {
+      "name": "clientId",
+      "type": "password",
+      "required": true,
+      "title": "OAuth Client ID",
+      "description": "Your Google OAuth client ID. Create one at https://console.developers.google.com/apis/credentials with application type \"iOS\" and bundle ID com.raycast, and enable the Google Tasks API.",
+      "placeholder": "000000000000-xxxxxxxx.apps.googleusercontent.com"
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^1.104.16",
+    "@raycast/utils": "^2.2.4",
+    "node-fetch": "^3.3.2"
+  },
+  "devDependencies": {
+    "@raycast/eslint-config": "^2.1.1",
+    "@types/node": "^22.13.10",
+    "@types/react": "^19.0.10",
+    "@typescript-eslint/eslint-plugin": "^8.46.2",
+    "@typescript-eslint/parser": "^8.46.2",
+    "eslint": "^9.38.0",
+    "eslint-config-prettier": "^10.1.8",
+    "prettier": "^3.6.2",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  },
+  "scripts": {
+    "build": "ray build",
+    "dev": "ray develop",
+    "fix-lint": "ray lint --fix",
+    "lint": "ray lint",
+    "test": "tsx --test src/**/*.test.ts"
+  }
+}
