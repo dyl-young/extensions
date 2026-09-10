@@ -11,6 +11,7 @@ import {
   showToast,
 } from "@raycast/api";
 import { getCalendarClient } from "../lib/google";
+import { getMeetingUrl } from "../lib/meeting-url";
 import { showFailureToast } from "@raycast/utils";
 import { calendar_v3 } from "@googleapis/calendar";
 
@@ -20,14 +21,27 @@ const EventActions = ({
   event,
   revalidate,
   calendar,
+  isHidden,
+  showingHidden,
+  hiddenCount,
+  onHide,
+  onUnhide,
+  onToggleShowHidden,
 }: {
   event: calendar_v3.Schema$Event;
   calendar: calendar_v3.Schema$CalendarListEntry | null;
   revalidate: () => void;
+  isHidden: boolean;
+  showingHidden: boolean;
+  hiddenCount: number;
+  onHide: () => void;
+  onUnhide: () => void;
+  onToggleShowHidden: () => void;
 }) => {
+  const meetingUrl = getMeetingUrl(event);
   const meetingAction = {
     title: "Open Meeting",
-    url: event.conferenceData?.entryPoints?.[0]?.uri,
+    url: meetingUrl,
     shortcut: { modifiers: ["cmd"], key: "m" } as Keyboard.Shortcut,
   };
   const eventAction = {
@@ -35,6 +49,9 @@ const EventActions = ({
     url: event.htmlLink,
     shortcut: { modifiers: ["cmd"], key: "o" } as Keyboard.Shortcut,
   };
+  // Hiding keys off the series, so say so rather than implying one occurrence.
+  const isRecurring = Boolean(event.recurringEventId);
+  const eventName = event.summary ?? "this event";
   const openCommandJoinsMeeting = preferences.openCommandJoinsMeeting && meetingAction.url;
   const primaryAction = openCommandJoinsMeeting ? meetingAction : eventAction;
   const secondaryAction = openCommandJoinsMeeting ? eventAction : meetingAction;
@@ -48,6 +65,44 @@ const EventActions = ({
           shortcut={secondaryAction.shortcut}
         />
       )}
+      <ActionPanel.Section>
+        {/* Not ⌘H — macOS claims that to hide the frontmost application. */}
+        {isHidden ? (
+          <Action
+            title={isRecurring ? "Unhide This Series" : "Unhide Event"}
+            icon={Icon.Eye}
+            shortcut={{ modifiers: ["cmd", "shift"], key: "h" }}
+            onAction={async () => {
+              onUnhide();
+              await showToast({ style: Toast.Style.Success, title: `Unhid ${eventName}` });
+            }}
+          />
+        ) : (
+          <Action
+            title={isRecurring ? "Hide This Series" : "Hide Event"}
+            icon={Icon.EyeDisabled}
+            shortcut={{ modifiers: ["cmd", "shift"], key: "h" }}
+            onAction={async () => {
+              onHide();
+              await showToast({
+                style: Toast.Style.Success,
+                title: `Hid ${eventName}`,
+                message: isRecurring
+                  ? "Every occurrence is hidden. Press ⌘⇧E to show hidden events."
+                  : "Press ⌘⇧E to show hidden events.",
+              });
+            }}
+          />
+        )}
+        {(hiddenCount > 0 || showingHidden) && (
+          <Action
+            title={showingHidden ? "Stop Showing Hidden Events" : `Show Hidden Events (${hiddenCount})`}
+            icon={showingHidden ? Icon.EyeDisabled : Icon.Eye}
+            shortcut={{ modifiers: ["cmd", "shift"], key: "e" }}
+            onAction={onToggleShowHidden}
+          />
+        )}
+      </ActionPanel.Section>
       <ActionPanel.Section>
         {event.id && (
           <ActionPanel.Submenu
@@ -75,6 +130,14 @@ const EventActions = ({
               // Find current user's response status
               const currentStatus = event.attendees?.find((attendee) => attendee.self)?.responseStatus;
               const isCurrentStatus = status === currentStatus;
+              const statusColor =
+                isCurrentStatus && status === "accepted"
+                  ? Color.Green
+                  : isCurrentStatus && status === "tentative"
+                    ? Color.Yellow
+                    : isCurrentStatus && status === "declined"
+                      ? Color.Red
+                      : undefined;
 
               return (
                 <Action
@@ -82,7 +145,7 @@ const EventActions = ({
                   title={titles[status as keyof typeof titles]}
                   icon={{
                     source: icon[status as keyof typeof icon],
-                    tintColor: isCurrentStatus ? Color.Green : Color.PrimaryText,
+                    tintColor: statusColor,
                   }}
                   onAction={async () => {
                     const calendarClient = getCalendarClient();
@@ -127,10 +190,10 @@ const EventActions = ({
             shortcut={Keyboard.Shortcut.Common.CopyName}
           />
         )}
-        {event.conferenceData?.entryPoints?.[0]?.uri && (
+        {meetingUrl && (
           <Action.CopyToClipboard
             title="Copy Meeting Link"
-            content={event.conferenceData.entryPoints[0].uri}
+            content={meetingUrl}
             shortcut={{ modifiers: ["cmd", "shift"], key: "," }}
           />
         )}

@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { EventWithLabel } from "./calendar-resources";
-import { applyImportedEventLabel, buildAllDayDateRange, buildEventResource, serializeEvent } from "./events";
+import {
+  applyImportedEventLabel,
+  buildAllDayDateRange,
+  buildEventResource,
+  isAllDayEvent,
+  serializeEvent,
+} from "./events";
 
 describe("buildAllDayDateRange", () => {
   it("creates a one-day range with an exclusive next-day API end date", () => {
@@ -223,5 +229,19 @@ describe("applyImportedEventLabel", () => {
         return true;
       },
     );
+  });
+});
+
+describe("isAllDayEvent", () => {
+  it("distinguishes whole-day events from timed ones", () => {
+    // Shapes taken verbatim from events.list responses.
+    assert.equal(isAllDayEvent({ start: { date: "2026-08-24" } }), true);
+    assert.equal(isAllDayEvent({ start: { dateTime: "2026-08-24T11:00:00+02:00" } }), false);
+    assert.equal(isAllDayEvent({ start: { date: null, dateTime: "2026-08-24T11:00:00+02:00" } }), false);
+  });
+
+  it("treats an event with no start as timed rather than all-day", () => {
+    assert.equal(isAllDayEvent({ start: null }), false);
+    assert.equal(isAllDayEvent({}), false);
   });
 });
